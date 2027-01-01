@@ -2,7 +2,7 @@ import type { KVNamespaceLike, PublicSystemConfig, SystemConfig } from '../types
 
 const CONFIG_KEY = 'config:system';
 
-export const DEFAULT_WS_INTENTS = (1 << 25) | (1 << 30);
+export const DEFAULT_WS_INTENTS = 1 << 25;
 
 export const DEFAULT_CONFIG: SystemConfig = {
   qqAppId: '',

@@ -7,24 +7,55 @@ export function renderConsoleHtml(): string {
   <title>QQBot Notify</title>
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #0b1120;
+      --sidebar-bg: #0f172a;
+      --surface: #111827;
+      --surface-hover: #162033;
+      --surface-muted: #172033;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-soft: rgba(99, 102, 241, 0.16);
+      --primary-ring: rgba(99, 102, 241, 0.28);
+      --success: #34d399;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --danger: #fb7185;
+      --danger-soft: rgba(244, 63, 94, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --code-bg: #090e1a;
+      --code-text: #e2e8f0;
+      --radius: 10px;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+      --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #eef2f7;
+      --sidebar-bg: #0f172a;
       --surface: #ffffff;
+      --surface-hover: #f8fafc;
       --surface-muted: #f1f5f9;
-      --border: #e2e8f0;
+      --border: #dbe3ee;
+      --border-strong: #cbd5e1;
       --text: #0f172a;
       --text-muted: #64748b;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --primary-soft: #eff6ff;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --primary-ring: rgba(79, 70, 229, 0.18);
       --success: #16a34a;
-      --success-soft: #f0fdf4;
+      --success-soft: #ecfdf5;
       --danger: #dc2626;
       --danger-soft: #fef2f2;
       --warn: #d97706;
       --warn-soft: #fffbeb;
-      --radius: 10px;
-      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
     }
 
     * { box-sizing: border-box; }
@@ -33,8 +64,10 @@ export function renderConsoleHtml(): string {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.55;
       font-size: 14px;
+      letter-spacing: 0.01em;
+      -webkit-font-smoothing: antialiased;
     }
     button, input, select, textarea { font: inherit; color: inherit; }
 
@@ -45,7 +78,10 @@ export function renderConsoleHtml(): string {
       align-items: center;
       justify-content: center;
       padding: 24px;
-      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 60%, #f1f5f9 100%);
+      background:
+        radial-gradient(640px circle at 20% 15%, rgba(99, 102, 241, 0.16), transparent 60%),
+        radial-gradient(520px circle at 82% 85%, rgba(56, 189, 248, 0.1), transparent 60%),
+        var(--bg);
     }
     .login-card {
       width: 100%;
@@ -54,38 +90,39 @@ export function renderConsoleHtml(): string {
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 32px;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
     }
     .brand-row {
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
     .brand-icon {
       width: 40px;
       height: 40px;
       border-radius: 10px;
-      background: var(--primary);
+      background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
       color: #fff;
       display: grid;
       place-items: center;
       font-weight: 700;
-      font-size: 16px;
+      font-size: 15px;
       letter-spacing: -0.5px;
+      flex-shrink: 0;
     }
-    .brand-title { font-size: 18px; font-weight: 700; margin: 0; }
-    .brand-sub { font-size: 12px; color: var(--text-muted); margin: 2px 0 0; }
+    .brand-title { font-size: 19px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
 
     /* App Shell */
     .shell {
       display: grid;
-      grid-template-columns: 240px 1fr;
+      grid-template-columns: 244px 1fr;
       min-height: 100vh;
     }
     .sidebar {
-      background: var(--surface);
-      border-right: 1px solid var(--border);
+      background: var(--sidebar-bg);
+      border-right: 1px solid #1e293b;
+      color: #e2e8f0;
       display: flex;
       flex-direction: column;
       padding: 20px 14px;
@@ -93,11 +130,18 @@ export function renderConsoleHtml(): string {
       top: 0;
       height: 100vh;
     }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 8px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      margin-bottom: 12px;
+    }
     .nav-list {
       display: flex;
       flex-direction: column;
       gap: 4px;
-      margin-top: 12px;
       flex: 1;
     }
     .nav-btn {
@@ -106,20 +150,53 @@ export function renderConsoleHtml(): string {
       gap: 10px;
       width: 100%;
       padding: 10px 12px;
-      border: 0;
+      border: 1px solid transparent;
       background: transparent;
       border-radius: 8px;
       text-align: left;
       cursor: pointer;
-      color: var(--text-muted);
+      color: #94a3b8;
       font-weight: 500;
-      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
-    .nav-btn:hover { background: var(--surface-muted); color: var(--text); }
-    .nav-btn.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+    .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.85; }
+    .nav-btn:hover { background: rgba(148, 163, 184, 0.1); color: #f8fafc; }
+    .nav-btn.active {
+      background: rgba(99, 102, 241, 0.18);
+      border-color: rgba(99, 102, 241, 0.34);
+      color: #e0e7ff;
+      font-weight: 600;
+    }
+    .nav-btn.active svg { color: #818cf8; opacity: 1; }
+
+    .sidebar-footer {
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sidebar-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: rgba(30, 41, 59, 0.65);
+      color: #cbd5e1;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .sidebar-btn:hover { background: #1e293b; color: #f8fafc; border-color: #475569; }
 
     .main {
-      padding: 24px 32px;
+      padding: 26px 34px;
       min-width: 0;
       max-width: 1400px;
     }
@@ -131,22 +208,29 @@ export function renderConsoleHtml(): string {
       margin-bottom: 20px;
       flex-wrap: wrap;
     }
-    .page-title { font-size: 20px; font-weight: 700; margin: 0; }
-    .page-desc { font-size: 13px; color: var(--text-muted); margin: 4px 0 0; }
+    .page-title { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.015em; }
 
     /* Cards & Grid */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 22px;
       box-shadow: var(--shadow);
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
-    .card-title { font-size: 15px; font-weight: 600; margin: 0 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 14px;
       margin-bottom: 18px;
     }
@@ -154,37 +238,116 @@ export function renderConsoleHtml(): string {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px 18px;
+      padding: 18px 20px;
       box-shadow: var(--shadow);
     }
-    .stat-label { font-size: 12px; color: var(--text-muted); }
-    .stat-value { font-size: 26px; font-weight: 700; margin-top: 6px; letter-spacing: -0.5px; }
-    .stat-hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .stat-value {
+      font-size: 26px;
+      font-weight: 700;
+      margin-top: 8px;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-hint { font-size: 12px; color: var(--text-muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
 
     /* Form Controls */
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
       gap: 14px;
     }
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
     .field label { font-size: 13px; font-weight: 500; color: var(--text); }
-    .field small { font-size: 12px; color: var(--text-muted); }
     .input, .select, .textarea {
       width: 100%;
       padding: 9px 12px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       border-radius: 8px;
-      background: var(--surface);
+      background: var(--surface-muted);
+      color: var(--text);
       outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
     }
     .input:focus, .select:focus, .textarea:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 0 0 3px var(--primary-ring);
+      background: var(--surface);
     }
-    .textarea { font-family: var(--mono); font-size: 12.5px; min-height: 120px; resize: vertical; }
-    .checkbox-row { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; }
+    .select option { background: var(--surface); color: var(--text); }
+    .textarea { font-family: var(--mono); font-size: 12.5px; min-height: 128px; resize: vertical; }
+    .checkbox-row { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; }
+    .checkbox-row input[type="checkbox"] { accent-color: var(--primary); width: 16px; height: 16px; cursor: pointer; }
+
+    /* WebSocket Intents Checklist Grid */
+    .intents-section {
+      margin: 6px 0 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .intents-header {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+    .intents-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .intent-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-muted);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+    .intent-card:hover {
+      border-color: var(--primary);
+      background: var(--surface-hover);
+    }
+    .intent-card.checked {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.25);
+    }
+    .intent-card input[type="checkbox"] {
+      margin-top: 2px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .intent-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .intent-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    .intents-footnote {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .intents-footnote strong {
+      color: var(--text);
+      font-family: var(--mono);
+      font-weight: 600;
+    }
 
     /* Buttons */
     .btn {
@@ -192,25 +355,27 @@ export function renderConsoleHtml(): string {
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 8px 14px;
+      padding: 8px 16px;
       border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-muted);
+      color: var(--text);
       cursor: pointer;
       font-weight: 500;
       font-size: 13px;
-      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
     }
-    .btn:hover { background: var(--surface-muted); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn:hover { background: var(--surface-hover); border-color: var(--primary); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-danger { color: var(--danger); border-color: #fecaca; background: var(--danger-soft); }
-    .btn-danger:hover { background: #fee2e2; }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-danger { color: var(--danger); border-color: rgba(244, 63, 94, 0.35); background: var(--danger-soft); }
+    .btn-danger:hover { background: rgba(244, 63, 94, 0.22); border-color: var(--danger); }
     .btn-sm { padding: 5px 10px; font-size: 12px; }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-    /* Badges */
+    /* Semantic Status Labels (clean, restrained) */
     .badge {
       display: inline-flex;
       align-items: center;
@@ -218,11 +383,13 @@ export function renderConsoleHtml(): string {
       border-radius: 6px;
       font-size: 12px;
       font-weight: 600;
+      white-space: nowrap;
     }
     .badge-success { background: var(--success-soft); color: var(--success); }
     .badge-danger { background: var(--danger-soft); color: var(--danger); }
     .badge-warn { background: var(--warn-soft); color: var(--warn); }
-    .badge-info { background: var(--primary-soft); color: var(--primary); }
+    .badge-info { background: var(--primary-soft); color: #818cf8; }
+    html[data-theme="light"] .badge-info { color: var(--primary); }
     .badge-muted { background: var(--surface-muted); color: var(--text-muted); }
 
     /* Tables */
@@ -234,17 +401,24 @@ export function renderConsoleHtml(): string {
       text-align: left;
       vertical-align: middle;
     }
-    th { font-size: 12px; color: var(--text-muted); font-weight: 600; background: var(--bg); white-space: nowrap; }
-    tr:hover td { background: #f8fafc; }
-    .mono { font-family: var(--mono); font-size: 12px; }
+    th {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      background: var(--surface-muted);
+      white-space: nowrap;
+    }
+    tr:hover td { background: var(--surface-hover); }
+    .mono { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
     .truncate { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* Code blocks */
     pre.code-box {
       margin: 0;
-      padding: 14px;
-      background: #0f172a;
-      color: #e2e8f0;
+      padding: 14px 16px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--border);
       border-radius: 8px;
       overflow-x: auto;
       font-family: var(--mono);
@@ -254,11 +428,11 @@ export function renderConsoleHtml(): string {
     .copy-box {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       background: var(--surface-muted);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       border-radius: 8px;
-      padding: 8px 12px;
+      padding: 9px 12px;
     }
     .copy-box code { flex: 1; font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
 
@@ -284,7 +458,8 @@ export function renderConsoleHtml(): string {
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.48);
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -293,13 +468,14 @@ export function renderConsoleHtml(): string {
     }
     .modal-card {
       background: var(--surface);
+      border: 1px solid var(--border-strong);
       border-radius: 12px;
       max-width: 780px;
       width: 100%;
       max-height: 88vh;
       overflow-y: auto;
       padding: 22px 24px;
-      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.45);
     }
 
     /* Toast */
@@ -308,16 +484,17 @@ export function renderConsoleHtml(): string {
       right: 20px;
       bottom: 20px;
       z-index: 1200;
-      background: #0f172a;
-      color: #fff;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
       padding: 10px 16px;
       border-radius: 8px;
       font-size: 13px;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
       max-width: 380px;
     }
-    .toast.error { background: var(--danger); }
-    .toast.success { background: var(--success); }
+    .toast.error { background: #9f1239; border-color: #be123c; }
+    .toast.success { background: #065f46; border-color: #047857; }
 
     .alert {
       padding: 12px 14px;
@@ -326,9 +503,9 @@ export function renderConsoleHtml(): string {
       margin-bottom: 14px;
       border: 1px solid transparent;
     }
-    .alert-warn { background: var(--warn-soft); border-color: #fde68a; color: #92400e; }
-    .alert-info { background: var(--primary-soft); border-color: #bfdbfe; color: #1e40af; }
-    .alert-danger { background: var(--danger-soft); border-color: #fecaca; color: #991b1b; }
+    .alert-warn { background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.35); color: var(--warn); }
+    .alert-info { background: var(--primary-soft); border-color: rgba(99, 102, 241, 0.35); color: var(--text); }
+    .alert-danger { background: var(--danger-soft); border-color: rgba(244, 63, 94, 0.35); color: var(--danger); }
 
     .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
     .tab-btn {
@@ -339,17 +516,20 @@ export function renderConsoleHtml(): string {
       cursor: pointer;
       color: var(--text-muted);
       font-weight: 500;
+      transition: color 0.15s, border-color 0.15s;
     }
+    .tab-btn:hover { color: var(--text); }
     .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
 
     .hidden { display: none !important; }
 
     @media (max-width: 860px) {
       .shell { grid-template-columns: 1fr; }
-      .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid #1e293b; }
       .nav-list { flex-direction: row; flex-wrap: wrap; }
       .nav-btn { width: auto; }
       .main { padding: 16px; }
+      .intents-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -377,21 +557,43 @@ export function renderConsoleHtml(): string {
   <!-- Main Console View -->
   <div id="appView" class="shell hidden">
     <aside class="sidebar">
-      <div class="brand-row" style="margin-bottom:8px;">
-        <div class="brand-icon" style="width:34px;height:34px;font-size:14px;">QQ</div>
-        <div style="font-weight:700;font-size:15px;">QQBot Notify</div>
+      <div class="sidebar-brand">
+        <div class="brand-icon" style="width:34px;height:34px;font-size:13px;">QQ</div>
+        <div style="font-weight:700;font-size:15px;color:#f8fafc;letter-spacing:-0.01em;">QQBot Notify</div>
       </div>
       <nav class="nav-list" id="navList">
-        <button class="nav-btn active" data-section="overview">系统总览</button>
-        <button class="nav-btn" data-section="logs">审计日志</button>
-        <button class="nav-btn" data-section="tester">消息测试</button>
-        <button class="nav-btn" data-section="tokens">来源 Token</button>
-        <button class="nav-btn" data-section="targets">目标 OpenID</button>
-        <button class="nav-btn" data-section="config">系统配置</button>
-        <button class="nav-btn" data-section="docs">接口对接文档</button>
+        <button class="nav-btn active" data-section="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>系统总览</span>
+        </button>
+        <button class="nav-btn" data-section="logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          <span>审计日志</span>
+        </button>
+        <button class="nav-btn" data-section="tester">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span>消息测试</span>
+        </button>
+        <button class="nav-btn" data-section="tokens">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          <span>来源 Token</span>
+        </button>
+        <button class="nav-btn" data-section="targets">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>目标 OpenID</span>
+        </button>
+        <button class="nav-btn" data-section="config">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>系统配置</span>
+        </button>
+        <button class="nav-btn" data-section="docs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>接口对接文档</span>
+        </button>
       </nav>
-      <div style="border-top:1px solid var(--border);padding-top:12px;">
-        <button id="logoutBtn" class="btn" style="width:100%;">退出登录</button>
+      <div class="sidebar-footer">
+        <button id="themeToggleBtn" class="sidebar-btn" type="button">切换浅色主题</button>
+        <button id="logoutBtn" class="sidebar-btn" type="button">退出登录</button>
       </div>
     </aside>
 
@@ -673,14 +875,53 @@ export function renderConsoleHtml(): string {
               <input id="cfgRetentionDays" class="input" type="number" min="1" max="365" />
             </div>
             <div class="field">
-              <label>WebSocket 订阅事件 Intents</label>
-              <input id="cfgWsIntents" class="input mono" type="number" />
+              <label>绑定成功自动回复文案</label>
+              <input id="cfgAutoReplyMsg" class="input" />
             </div>
           </div>
 
-          <div class="field">
-            <label>绑定成功自动回复文案</label>
-            <input id="cfgAutoReplyMsg" class="input" />
+          <div class="intents-section">
+            <div class="intents-header">WebSocket 订阅事件（仅勾选机器人已开通的权限）</div>
+            <div class="intents-grid" id="wsIntentsGrid">
+              <label class="intent-card" data-intent-bit="33554432">
+                <input type="checkbox" class="ws-intent-cb" value="33554432" />
+                <div>
+                  <div class="intent-title">群聊与单聊</div>
+                  <div class="intent-desc">单聊消息、群 @消息、加好友与入群</div>
+                </div>
+              </label>
+              <label class="intent-card" data-intent-bit="1073741824">
+                <input type="checkbox" class="ws-intent-cb" value="1073741824" />
+                <div>
+                  <div class="intent-title">公域频道 @消息</div>
+                  <div class="intent-desc">文字子频道中 @机器人的消息</div>
+                </div>
+              </label>
+              <label class="intent-card" data-intent-bit="4096">
+                <input type="checkbox" class="ws-intent-cb" value="4096" />
+                <div>
+                  <div class="intent-title">频道私信</div>
+                  <div class="intent-desc">QQ 频道内的私信消息</div>
+                </div>
+              </label>
+              <label class="intent-card" data-intent-bit="67108864">
+                <input type="checkbox" class="ws-intent-cb" value="67108864" />
+                <div>
+                  <div class="intent-title">互动按钮回调</div>
+                  <div class="intent-desc">消息内嵌 Keyboard 按钮点击</div>
+                </div>
+              </label>
+              <label class="intent-card" data-intent-bit="512">
+                <input type="checkbox" class="ws-intent-cb" value="512" />
+                <div>
+                  <div class="intent-title">私域频道全量消息</div>
+                  <div class="intent-desc">仅私域机器人支持</div>
+                </div>
+              </label>
+            </div>
+            <div class="intents-footnote">
+              仅 WebSocket 模式生效（当前已选掩码：<strong id="wsIntentsMaskValue">33554432</strong>）；HTTPS Webhook 在 QQ 开放平台后台直接勾选。
+            </div>
           </div>
 
           <div class="btn-row" style="margin:12px 0 18px;gap:20px;">
@@ -759,8 +1000,10 @@ export function renderConsoleHtml(): string {
 
   <script>
     const TOKEN_STORAGE_KEY = 'qqbot_notify_admin_token';
+    const THEME_STORAGE_KEY = 'qqbot_notify_theme';
     const state = {
       adminToken: localStorage.getItem(TOKEN_STORAGE_KEY) || '',
+      theme: localStorage.getItem(THEME_STORAGE_KEY) || 'dark',
       section: 'overview',
       logsPage: 1,
       logsFullscreen: false,
@@ -771,6 +1014,20 @@ export function renderConsoleHtml(): string {
     };
 
     const $ = (id) => document.getElementById(id);
+
+    function applyTheme(theme) {
+      state.theme = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      localStorage.setItem(THEME_STORAGE_KEY, state.theme);
+      const btn = $('themeToggleBtn');
+      if (btn) {
+        btn.textContent = state.theme === 'dark' ? '切换浅色主题' : '切换深色主题';
+      }
+    }
+    applyTheme(state.theme);
+    $('themeToggleBtn').addEventListener('click', () => {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    });
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -1270,7 +1527,33 @@ export function renderConsoleHtml(): string {
       }
     });
 
-    // Config
+    // Config & WebSocket Intents checklist
+    function getSelectedWsIntentsMask() {
+      let mask = 0;
+      document.querySelectorAll('.ws-intent-cb').forEach((cb) => {
+        const card = cb.closest('.intent-card');
+        if (cb.checked) {
+          mask += Number(cb.value) || 0;
+          if (card) card.classList.add('checked');
+        } else if (card) {
+          card.classList.remove('checked');
+        }
+      });
+      $('wsIntentsMaskValue').textContent = String(mask);
+      return mask;
+    }
+
+    function applyWsIntentsMask(maskValue) {
+      const mask = Number(maskValue) || 33554432;
+      document.querySelectorAll('.ws-intent-cb').forEach((cb) => {
+        const bit = Number(cb.value) || 0;
+        cb.checked = (mask & bit) === bit;
+      });
+      getSelectedWsIntentsMask();
+    }
+
+    $('wsIntentsGrid').addEventListener('change', getSelectedWsIntentsMask);
+
     async function loadConfig() {
       try {
         const { config } = await api('/api/admin/config');
@@ -1280,7 +1563,7 @@ export function renderConsoleHtml(): string {
         $('cfgApiBase').value = config.qqApiBaseUrl || 'https://api.sgroup.qq.com';
         $('cfgTokenUrl').value = config.qqTokenUrl || 'https://bots.qq.com/app/getAppAccessToken';
         $('cfgRetentionDays').value = String(config.logRetentionDays ?? 30);
-        $('cfgWsIntents').value = String(config.wsIntents ?? 1107296256);
+        applyWsIntentsMask(config.wsIntents ?? 33554432);
         $('cfgAutoReplyMsg').value = config.autoReplyMessage || '';
         $('cfgDryRun').checked = Boolean(config.dryRun);
         $('cfgAutoReply').checked = Boolean(config.autoReplyEnabled);
@@ -1291,13 +1574,14 @@ export function renderConsoleHtml(): string {
 
     $('saveConfigBtn').addEventListener('click', async () => {
       try {
+        const selectedIntents = getSelectedWsIntentsMask();
         const payload = {
           qqAppId: $('cfgAppId').value.trim(),
           qqAppSecret: $('cfgAppSecret').value.trim(),
           qqApiBaseUrl: $('cfgApiBase').value.trim(),
           qqTokenUrl: $('cfgTokenUrl').value.trim(),
           logRetentionDays: Number($('cfgRetentionDays').value) || 30,
-          wsIntents: Number($('cfgWsIntents').value) || 1107296256,
+          wsIntents: selectedIntents || 33554432,
           autoReplyMessage: $('cfgAutoReplyMsg').value.trim(),
           dryRun: $('cfgDryRun').checked,
           autoReplyEnabled: $('cfgAutoReply').checked,
