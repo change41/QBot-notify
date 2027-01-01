@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { attachClientIp } from './middleware/auth';
+import { attachClientIp, isRequestAdminAuthenticated } from './middleware/auth';
 import { createAdminRoutes } from './routes/admin';
 import { createMessageRoutes } from './routes/messages';
 import { createWebhookRoutes } from './routes/webhook';
@@ -23,19 +23,21 @@ app.get('/health', (c) => {
   });
 });
 
-app.get('/', (c) => {
-  return c.html(renderConsoleHtml());
+app.get('/', async (c) => {
+  const isAuthenticated = await isRequestAdminAuthenticated(c);
+  return c.html(renderConsoleHtml({ isAuthenticated }));
 });
 
 app.route('/', createAdminRoutes());
 app.route('/', createMessageRoutes());
 app.route('/', createWebhookRoutes());
 
-app.notFound((c) => {
+app.notFound(async (c) => {
   if (c.req.path.startsWith('/api/')) {
     return c.json({ ok: false, error: 'API 路由不存在' }, 404);
   }
-  return c.html(renderConsoleHtml(), 200);
+  const isAuthenticated = await isRequestAdminAuthenticated(c);
+  return c.html(renderConsoleHtml({ isAuthenticated }), 200);
 });
 
 app.onError((err, c) => {

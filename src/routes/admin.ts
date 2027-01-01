@@ -1,5 +1,12 @@
 import { Hono } from 'hono';
-import { requireAdmin } from '../middleware/auth';
+import {
+  buildSessionSetCookieHeader,
+  createAdminSessionCookieValue,
+  isHttpsRequest,
+  isRequestAdminAuthenticated,
+  requireAdmin,
+  SESSION_TTL_SECONDS,
+} from '../middleware/auth';
 import {
   getSystemConfig,
   isAdminTokenConfigured,
@@ -32,15 +39,17 @@ export function createAdminRoutes() {
   const router = new Hono<{ Bindings: AppBindings; Variables: AppVariables }>();
 
   // Public auth status check
-  router.get('/api/auth/status', (c) => {
+  router.get('/api/auth/status', async (c) => {
+    const authenticated = await isRequestAdminAuthenticated(c);
     return c.json({
       ok: true,
       configured: isAdminTokenConfigured(c.env.ADMIN_TOKEN),
+      authenticated,
       kvBound: Boolean(c.env.NOTIFY_KV),
     });
   });
 
-  // Public admin login verification
+  // Public admin login verification — issues 7-day HttpOnly session cookie
   router.post('/api/auth/login', async (c) => {
     if (!isAdminTokenConfigured(c.env.ADMIN_TOKEN)) {
       return c.json(
@@ -58,7 +67,21 @@ export function createAdminRoutes() {
       return c.json({ ok: false, error: '管理员密码错误' }, 401);
     }
 
-    return c.json({ ok: true, message: '登录成功' });
+    const session = await createAdminSessionCookieValue(c.env.ADMIN_TOKEN!, SESSION_TTL_SECONDS);
+    c.header('Set-Cookie', buildSessionSetCookieHeader(session.value, isHttpsRequest(c), SESSION_TTL_SECONDS));
+
+    return c.json({
+      ok: true,
+      message: '登录成功',
+      expiresAt: session.expiresAt,
+      maxAgeSeconds: SESSION_TTL_SECONDS,
+    });
+  });
+
+  // Public logout — clears session cookie
+  router.post('/api/auth/logout', (c) => {
+    c.header('Set-Cookie', buildSessionSetCookieHeader('', isHttpsRequest(c), 0));
+    return c.json({ ok: true });
   });
 
   // Protect all /api/admin/* routes

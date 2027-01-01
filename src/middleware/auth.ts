@@ -1,9 +1,103 @@
 import type { Context, MiddlewareHandler } from 'hono';
-import { isAdminTokenConfigured, verifyAdminToken } from '../services/config-store';
+import { isAdminTokenConfigured, timingSafeEqual, verifyAdminToken } from '../services/config-store';
 import { verifySourceToken } from '../services/token-store';
 import type { AppBindings, AppVariables } from '../types';
 
 export type AppContext = Context<{ Bindings: AppBindings; Variables: AppVariables }>;
+
+export const SESSION_COOKIE_NAME = 'qqbot_session';
+export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function signSessionPayload(payload: string, secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret.trim()),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(payload));
+  return bytesToHex(new Uint8Array(sig));
+}
+
+export async function createAdminSessionCookieValue(
+  adminToken: string,
+  ttlSeconds = SESSION_TTL_SECONDS
+): Promise<{ value: string; expiresAt: number }> {
+  const expiresAt = Date.now() + ttlSeconds * 1000;
+  const payload = `v1.${expiresAt}`;
+  const sig = await signSessionPayload(payload, adminToken);
+  return {
+    value: `${payload}.${sig}`,
+    expiresAt,
+  };
+}
+
+function parseCookieHeader(cookieHeader: string | undefined, name: string): string | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === name) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return null;
+}
+
+export async function verifyAdminSessionCookie(
+  cookieHeader: string | undefined,
+  adminToken?: string
+): Promise<boolean> {
+  if (!adminToken || !adminToken.trim()) return false;
+  const raw = parseCookieHeader(cookieHeader, SESSION_COOKIE_NAME);
+  if (!raw) return false;
+
+  const parts = raw.split('.');
+  if (parts.length !== 3 || parts[0] !== 'v1') return false;
+
+  const expiresAt = Number(parts[1]);
+  const providedSig = parts[2];
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() || !providedSig) {
+    return false;
+  }
+
+  const expectedSig = await signSessionPayload(`v1.${expiresAt}`, adminToken);
+  return timingSafeEqual(providedSig, expectedSig);
+}
+
+export function isHttpsRequest(c: AppContext): boolean {
+  const proto = c.req.header('x-forwarded-proto');
+  if (proto) return proto.split(',')[0].trim().toLowerCase() === 'https';
+  return c.req.url.startsWith('https://');
+}
+
+export function buildSessionSetCookieHeader(
+  value: string,
+  isHttps: boolean,
+  maxAgeSeconds = SESSION_TTL_SECONDS
+): string {
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(value)}`,
+    'Path=/',
+    `Max-Age=${maxAgeSeconds}`,
+    'HttpOnly',
+  ];
+  if (isHttps) {
+    parts.push('SameSite=None', 'Secure');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  return parts.join('; ');
+}
 
 export function extractBearerOrHeader(c: AppContext, headerName: string): string | null {
   const authHeader = c.req.header('authorization');
@@ -13,6 +107,17 @@ export function extractBearerOrHeader(c: AppContext, headerName: string): string
   }
   const direct = c.req.header(headerName);
   return direct?.trim() || null;
+}
+
+export async function isRequestAdminAuthenticated(c: AppContext): Promise<boolean> {
+  if (!isAdminTokenConfigured(c.env.ADMIN_TOKEN)) return false;
+
+  const provided = extractBearerOrHeader(c, 'x-admin-token');
+  if (provided && verifyAdminToken(provided, c.env.ADMIN_TOKEN)) {
+    return true;
+  }
+
+  return verifyAdminSessionCookie(c.req.header('cookie'), c.env.ADMIN_TOKEN);
 }
 
 export function extractClientIp(c: AppContext): string {
@@ -53,9 +158,9 @@ export const requireAdmin: MiddlewareHandler<{
     );
   }
 
-  const provided = extractBearerOrHeader(c, 'x-admin-token');
-  if (!verifyAdminToken(provided, c.env.ADMIN_TOKEN)) {
-    return c.json({ ok: false, error: '管理员认证失败，请检查 ADMIN_TOKEN' }, 401);
+  const authenticated = await isRequestAdminAuthenticated(c);
+  if (!authenticated) {
+    return c.json({ ok: false, error: '管理员认证失败，请重新登录' }, 401);
   }
 
   await next();

@@ -1,4 +1,5 @@
-export function renderConsoleHtml(): string {
+export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): string {
+  const isAuthenticated = Boolean(options?.isAuthenticated);
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -535,7 +536,7 @@ export function renderConsoleHtml(): string {
 </head>
 <body>
   <!-- Login View -->
-  <div id="loginView" class="login-wrap">
+  <div id="loginView" class="login-wrap hidden">
     <div class="login-card">
       <div class="brand-row">
         <div class="brand-icon">QQ</div>
@@ -555,7 +556,7 @@ export function renderConsoleHtml(): string {
   </div>
 
   <!-- Main Console View -->
-  <div id="appView" class="shell hidden">
+  <div id="appView" class="shell ${isAuthenticated ? '' : 'hidden'}">
     <aside class="sidebar">
       <div class="sidebar-brand">
         <div class="brand-icon" style="width:34px;height:34px;font-size:13px;">QQ</div>
@@ -1000,11 +1001,62 @@ export function renderConsoleHtml(): string {
 
   <script>
     const TOKEN_STORAGE_KEY = 'qqbot_notify_admin_token';
+    const SESSION_STORAGE_KEY = 'qqbot_notify_session';
+    const SECTION_STORAGE_KEY = 'qqbot_notify_section';
     const THEME_STORAGE_KEY = 'qqbot_notify_theme';
+    const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+    const SERVER_AUTHENTICATED = ${isAuthenticated ? 'true' : 'false'};
+
+    function loadStoredToken() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.token === 'string' && parsed.token && Number(parsed.expiresAt) > Date.now()) {
+            return parsed.token;
+          }
+          localStorage.removeItem(SESSION_STORAGE_KEY);
+        }
+        // Migrate legacy key if present
+        const legacy = localStorage.getItem(TOKEN_STORAGE_KEY);
+        if (legacy) {
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ token: legacy, expiresAt: Date.now() + SESSION_TTL_MS }));
+          localStorage.removeItem(TOKEN_STORAGE_KEY);
+          return legacy;
+        }
+      } catch {}
+      return '';
+    }
+
+    function saveStoredToken(token, expiresAt) {
+      try {
+        const exp = Number(expiresAt) || (Date.now() + SESSION_TTL_MS);
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ token, expiresAt: exp }));
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      } catch {}
+    }
+
+    function clearStoredToken() {
+      try {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      } catch {}
+    }
+
+    const VALID_SECTIONS = ['overview', 'logs', 'tester', 'tokens', 'targets', 'config', 'docs'];
+    const initialSection = (() => {
+      try {
+        const saved = localStorage.getItem(SECTION_STORAGE_KEY);
+        if (saved && VALID_SECTIONS.includes(saved)) return saved;
+      } catch {}
+      return 'overview';
+    })();
+
     const state = {
-      adminToken: localStorage.getItem(TOKEN_STORAGE_KEY) || '',
+      adminToken: loadStoredToken(),
+      authenticated: SERVER_AUTHENTICATED,
       theme: localStorage.getItem(THEME_STORAGE_KEY) || 'dark',
-      section: 'overview',
+      section: initialSection,
       logsPage: 1,
       logsFullscreen: false,
       tokens: [],
@@ -1014,6 +1066,15 @@ export function renderConsoleHtml(): string {
     };
 
     const $ = (id) => document.getElementById(id);
+
+    // Synchronously reveal the right shell before paint — prevents login flash on refresh
+    if (state.authenticated || state.adminToken) {
+      $('loginView').classList.add('hidden');
+      $('appView').classList.remove('hidden');
+    } else {
+      $('appView').classList.add('hidden');
+      $('loginView').classList.remove('hidden');
+    }
 
     function applyTheme(theme) {
       state.theme = theme === 'light' ? 'light' : 'dark';
@@ -1064,10 +1125,10 @@ export function renderConsoleHtml(): string {
       if (state.adminToken && !headers.Authorization) {
         headers.Authorization = 'Bearer ' + state.adminToken;
       }
-      const resp = await fetch(path, { ...options, headers });
+      const resp = await fetch(path, { credentials: 'same-origin', ...options, headers });
       const data = await resp.json().catch(() => ({}));
       if (resp.status === 401 && path.startsWith('/api/admin/')) {
-        logout();
+        logout(false);
         throw new Error(data.error || '登录已失效，请重新登录');
       }
       if (!resp.ok || data.ok === false) {
@@ -1098,57 +1159,63 @@ export function renderConsoleHtml(): string {
       if (e.target === $('detailModal')) closeModal();
     });
 
-    function logout() {
+    async function logout(callServer = true) {
       state.adminToken = '';
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      state.authenticated = false;
+      clearStoredToken();
       $('appView').classList.add('hidden');
       $('loginView').classList.remove('hidden');
+      if (callServer) {
+        fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+      }
     }
 
     function switchSection(name) {
-      state.section = name;
+      const target = VALID_SECTIONS.includes(name) ? name : 'overview';
+      state.section = target;
+      try { localStorage.setItem(SECTION_STORAGE_KEY, target); } catch {}
       document.querySelectorAll('.nav-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.section === name);
+        btn.classList.toggle('active', btn.dataset.section === target);
       });
       document.querySelectorAll('.section').forEach((sec) => {
-        sec.classList.toggle('hidden', sec.id !== 'sec-' + name);
+        sec.classList.toggle('hidden', sec.id !== 'sec-' + target);
       });
-      if (name === 'overview') loadOverview();
-      if (name === 'logs') loadLogs();
-      if (name === 'tokens') loadTokens();
-      if (name === 'targets') loadTargets();
-      if (name === 'config') loadConfig();
-      if (name === 'tester') loadTesterDeps();
-      if (name === 'docs') loadDocsDeps();
+      if (target === 'overview') loadOverview();
+      if (target === 'logs') loadLogs();
+      if (target === 'tokens') loadTokens();
+      if (target === 'targets') loadTargets();
+      if (target === 'config') loadConfig();
+      if (target === 'tester') loadTesterDeps();
+      if (target === 'docs') loadDocsDeps();
     }
 
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchSection(btn.dataset.section));
     });
-    $('logoutBtn').addEventListener('click', logout);
+    $('logoutBtn').addEventListener('click', () => logout(true));
 
-    // Login Flow
+    // Login & Session Initialization
     async function checkAuthStatus() {
+      if (state.authenticated || state.adminToken) {
+        switchSection(state.section);
+        return;
+      }
+
       try {
-        const res = await fetch('/api/auth/status').then((r) => r.json());
+        const res = await fetch('/api/auth/status', { credentials: 'same-origin' }).then((r) => r.json());
+        if (res.authenticated) {
+          state.authenticated = true;
+          $('loginView').classList.add('hidden');
+          $('appView').classList.remove('hidden');
+          switchSection(state.section);
+          return;
+        }
         if (!res.configured) {
           const alert = $('loginStatusAlert');
           alert.textContent = '服务端尚未配置 ADMIN_TOKEN 环境变量。请在 Cloudflare Workers Settings → Variables and Secrets 中添加 Secret：ADMIN_TOKEN，或在本地 .dev.vars 中配置后重试。';
           alert.classList.remove('hidden');
         }
       } catch {}
-
-      if (state.adminToken) {
-        try {
-          await api('/api/admin/overview');
-          $('loginView').classList.add('hidden');
-          $('appView').classList.remove('hidden');
-          loadOverview();
-          return;
-        } catch {
-          logout();
-        }
-      }
     }
 
     $('loginForm').addEventListener('submit', async (e) => {
@@ -1159,18 +1226,20 @@ export function renderConsoleHtml(): string {
       try {
         const resp = await fetch('/api/auth/login', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: password }),
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok || !data.ok) throw new Error(data.error || '登录失败');
         state.adminToken = password;
-        localStorage.setItem(TOKEN_STORAGE_KEY, password);
+        state.authenticated = true;
+        saveStoredToken(password, data.expiresAt);
         $('adminPasswordInput').value = '';
         $('loginView').classList.add('hidden');
         $('appView').classList.remove('hidden');
-        showToast('登录成功', 'success');
-        loadOverview();
+        showToast('登录成功（7 天内免重复登录）', 'success');
+        switchSection(state.section);
       } catch (err) {
         showToast(err.message, 'error');
       } finally {
