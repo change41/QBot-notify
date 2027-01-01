@@ -1,0 +1,20 @@
+{
+  "name": "qqbot-notify-cf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "基于 Cloudflare Pages Functions + KV 的 QQ 机器人消息通知系统",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev public --kv NOTIFY_KV --port 8787",
+    "ws": "node scripts/qq-ws-bridge.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.7.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250214.0",
+    "typescript": "^5.7.3",
+    "wrangler": "^4.0.0"
+  }
+}
