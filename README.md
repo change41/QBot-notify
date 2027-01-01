@@ -139,65 +139,34 @@ npm run ws -- --token dev-admin-token-123456
 
 ---
 
-## 二、Cloudflare 生产部署指导（GitHub + 全 UI 配置）
+## 二、Cloudflare Workers 生产部署指导（推荐）
 
-> 全程**无需 `wrangler.toml`**、**无需本地执行 `wrangler deploy`**，所有配置均在 Cloudflare Dashboard 网页界面操作。
+项目根目录已配置 `wrangler.jsonc`，直接指定了 Worker 名称 `qbot-notify`、入口 `src/index.ts` 与 `NOTIFY_KV` 绑定，并开启 `keep_vars: true`（保留 Dashboard 中配置的环境变量与 Secret）。
 
-### 第 1 步：推送代码到 GitHub
+### 方式 A：Cloudflare Dashboard Git 自动部署（Workers Builds）
 
-将本项目推送到你的 GitHub 仓库（确认 `.dev.vars` 未被提交，`.gitignore` 已自动排除）。
-
-### 第 2 步：在 Cloudflare 创建 KV 命名空间
-
-1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/)。
-2. 左侧菜单进入 **Storage & Databases → KV**（或 **Workers & Pages → KV**）。
-3. 点击 **Create a namespace**，名称填写 `NOTIFY_KV`（可自定义），点击创建。
-
-### 第 3 步：创建 Cloudflare Pages 项目并关联 GitHub
-
-1. 左侧菜单进入 **Workers & Pages** → 点击 **Create** → 切换到 **Pages** 标签页 → 选择 **Import an existing Git repository（Connect to Git）**。
-2. 授权并选中你的 GitHub 仓库。
-3. 填写构建配置（**关键配置如下**）：
-   - **Project name**：自定义项目名（例如 `qqbot-notify`）
-   - **Production branch**：`main`（与你的主分支一致）
-   - **Framework preset**：`None`
-   - **Build command**：**留空**（无需构建，Cloudflare Pages 自动编译 `functions/[[path]].ts`）
-   - **Build output directory**：填写 `public`
-4. 点击 **Save and Deploy** 完成首次部署。
-
-### 第 4 步：在 Cloudflare UI 绑定 KV 与管理员密码
-
-首次部署完成后，进入该 Pages 项目的 **Settings** 页面完成以下两项配置：
-
-1. **绑定 KV 命名空间**：
-   - 进入 **Settings → Bindings**（或 **Functions → KV namespace bindings**）→ 点击 **Add** → 选择 **KV namespace**。
-   - **Variable name**（必须严格一致）：`NOTIFY_KV`
-   - **KV namespace**：选择第 2 步创建的 KV 命名空间。
-   - 点击 **Save**（注意选择 **Production** 环境，如需 Preview 预览环境也可同样绑定）。
-
-2. **配置管理员登录密码环境变量**：
-   - 进入 **Settings → Variables and Secrets**（或 **Environment variables**）→ 点击 **Add**。
-   - **Type**：选择 **Secret**（加密存储）
+1. 将代码推送到你的 GitHub 仓库（`.dev.vars` 已被 `.gitignore` 排除）。
+2. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create** → 选择 **Workers** → **Import a repository**。
+3. 选中你的 GitHub 仓库：
+   - **Build command**：`npm run build`（或留空）
+   - **Deploy command**：`npx wrangler deploy`
+4. 点击 **Save and Deploy**：Wrangler 4 会根据 `wrangler.jsonc` 自动识别 `src/index.ts` 并自动创建绑定 `NOTIFY_KV`（不再触发 Hono 框架自动配置报错）。
+5. 首次部署完成后，进入该 Worker 的 **Settings → Variables and Secrets** → 点击 **Add**：
+   - **Type**：选择 **Secret**
    - **Variable name**：`ADMIN_TOKEN`
    - **Value**：填入你的高强度管理员密码
-   - 点击 **Save**。
+   - 点击 **Deploy** 保存（由于 `wrangler.jsonc` 已启用 `"keep_vars": true`，后续 Git 推送部署不会覆盖此 Secret）。
 
-3. **触发一次重新部署使绑定生效**：
-   - 进入项目的 **Deployments** 页面，点击最新一次部署右侧的 `...` → **Retry deployment**（重新部署后，后续每次向 GitHub `push` 代码都会自动部署，且**永久保留**上述 KV 和 Secret 配置）。
+### 方式 B：本地 CLI 一键部署
 
-### 第 5 步：线上配置 QQ 凭证与 Webhook 回调
+```bash
+npm install
+npx wrangler login
+npx wrangler secret put ADMIN_TOKEN
+npm run deploy
+```
 
-1. 打开你的 Pages 线上域名（`https://<项目名>.pages.dev`，或自定义域名），输入 `ADMIN_TOKEN` 登录控制台。
-2. 进入 **「系统配置」**：填写 `QQ AppID` 与 `QQ AppSecret`，点击 **「测试 QQ 凭证连通性」** 验证通过后点击 **「保存配置」**。
-3. 进入 **「目标 OpenID」**，复制 **方式一：HTTPS Webhook 模式** 的回调地址：
-   ```text
-   https://<你的线上域名>/api/qq/webhook
-   ```
-4. 登录 [QQ 开放平台](https://q.qq.com) → 进入你的机器人 → **开发设置 / 回调配置**：
-   - 填入上述 HTTPS 回调地址；
-   - 勾选需要订阅的事件（如单聊消息、群 `@` 消息、好友/入群事件）；
-   - 点击保存（系统内置原生 Ed25519 验签，会自动通过 `op=13` 校验）。
-5. （可选）绑定自定义域名：在 Pages 项目 → **Custom domains** 中添加自己的域名（建议在大陆访问环境下绑定自定义域名，避免 `*.pages.dev` 访问受限）。
+> 如需绑定已有的 KV 命名空间，可在 `wrangler.jsonc` 的 `kv_namespaces` 中补充 `"id": "<你的 KV Namespace ID>"`。
 
 ---
 
@@ -208,21 +177,12 @@ npm run ws -- --token dev-admin-token-123456
 
 ---
 
-## 四、常见问题与注意事项
-
-1. **为什么不能直接用 QQ 号或 QQ 群号发消息？**
-   - QQ 官方机器人出于隐私保护不下发真实 QQ 号/群号，必须使用 `user_openid` / `group_openid`。
-   - 可在 QQ 中对机器人发 `/bind 备注名`（如 `/bind 张三-123456` 或 `/bind 生产告警群`）或在控制台「目标 OpenID」手动改备注。
-2. **部署到 Cloudflare 后遇到 QQ IP 白名单拦截怎么办？**
-   - QQ 开放平台对部分服务端接口校验出口 IP 白名单，而 Cloudflare 出口 IP 不固定。
-   - 如遇拦截，可用一台固定 IP 服务器对 `https://api.sgroup.qq.com` 做简单 HTTPS 反代，然后在控制台 **「系统配置 → QQ OpenAPI 基础域名」** 填入反代域名保存即可，无需改代码或重新部署。
-3. **为什么线上用 HTTPS Webhook 而本地推荐 WebSocket？**
-   - Cloudflare Pages Functions 为无状态短生命周期运行模型，HTTPS Webhook 零闲置成本、永不断线，天然适配线上；
-   - 本地开发没有公网固定 HTTPS 域名时，运行 `npm run ws -- --token <ADMIN_TOKEN>` 即可免穿透直连 QQ Gateway。
-4. **常用本地命令**
+## 四、常用命令
 
 | 命令 | 说明 |
 | :--- | :--- |
-| `npm run dev` | 启动本地 Pages 开发服务（自动绑定本地 KV `NOTIFY_KV`，端口 `8787`） |
+| `npm run dev` | 启动本地 Node.js 预览服务（端口 `3000`，内置内存 KV） |
+| `npm run dev:worker` | 使用 Wrangler 本地模拟 Cloudflare Workers + KV（端口 `8787`） |
+| `npm run deploy` | 执行 `wrangler deploy` 部署至 Cloudflare Workers |
 | `npm run ws -- --token <ADMIN_TOKEN>` | 启动本地 QQ WebSocket 网关桥接器（免穿透收消息） |
-| `npm run typecheck` | 执行 TypeScript 类型检查（同时检查 `src/` 与 `functions/`） |
+| `npm run typecheck` | 执行 TypeScript 类型检查 |

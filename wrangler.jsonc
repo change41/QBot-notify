@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "qbot-notify",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-02-14",
+  "keep_vars": true,
+  "observability": {
+    "enabled": true
+  },
+  "kv_namespaces": [
+    {
+      "binding": "NOTIFY_KV"
+    }
+  ]
+}
