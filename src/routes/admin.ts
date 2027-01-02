@@ -16,6 +16,13 @@ import {
 } from '../services/config-store';
 import { handleQqEvent, type QqDispatchEvent } from '../services/event-handler';
 import { deleteAuditLog, getAuditLog, queryAuditLogs } from '../services/log-store';
+import {
+  deleteOAuthAuditLog,
+  listOAuthGrants,
+  queryOAuthAuditLogs,
+  revokeOAuthGrant,
+  writeOAuthAuditLog,
+} from '../services/oauth-store';
 import { getGatewayUrl, testQqCredentials } from '../services/qq-client';
 import {
   deleteTarget,
@@ -89,12 +96,13 @@ export function createAdminRoutes() {
 
   // Dashboard summary
   router.get('/api/admin/overview', async (c) => {
-    const [config, tokens, targets, recentLogs, wsStatus] = await Promise.all([
+    const [config, tokens, targets, recentLogs, wsStatus, oauthGrants] = await Promise.all([
       getSystemConfig(c.env.NOTIFY_KV),
       listTokens(c.env.NOTIFY_KV),
       listTargets(c.env.NOTIFY_KV),
       queryAuditLogs(c.env.NOTIFY_KV, { page: 1, pageSize: 50 }),
       c.env.NOTIFY_KV.get<WsStatusRecord>(WS_STATUS_KEY, 'json'),
+      listOAuthGrants(c.env.NOTIFY_KV),
     ]);
 
     const successCount = recentLogs.items.filter((l) => l.status === 'success').length;
@@ -103,6 +111,29 @@ export function createAdminRoutes() {
       wsStatus?.lastHeartbeatAt &&
         Date.now() - new Date(wsStatus.lastHeartbeatAt).getTime() < 90_000
     );
+
+    const sceneBreakdown: Record<SceneType, number> = {
+      c2c: 0,
+      group: 0,
+      channel: 0,
+      dms: 0,
+    };
+    for (const t of targets) {
+      if (t.scene in sceneBreakdown) {
+        sceneBreakdown[t.scene] += 1;
+      }
+    }
+
+    const topTokens = [...tokens]
+      .sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0))
+      .slice(0, 4)
+      .map((t) => ({
+        id: t.id,
+        name: t.name,
+        enabled: t.enabled,
+        usageCount: t.usageCount || 0,
+        lastUsedAt: t.lastUsedAt,
+      }));
 
     return c.json({
       ok: true,
@@ -113,12 +144,27 @@ export function createAdminRoutes() {
         totalLogs: recentLogs.total,
         recentSuccess: successCount,
         recentFailed: failedCount,
+        activeOAuthGrants: oauthGrants.length,
         dryRun: config.dryRun,
         qqConfigured: Boolean(config.qqAppId && config.qqAppSecret),
         wsOnline,
         wsBotUsername: wsStatus?.botUsername,
         wsLastHeartbeatAt: wsStatus?.lastHeartbeatAt,
       },
+      sceneBreakdown,
+      topTokens,
+      recentLogs: recentLogs.items.slice(0, 8).map((l) => ({
+        logKey: l.logKey,
+        timestamp: l.timestamp,
+        sourceName: l.sourceName,
+        scene: l.scene,
+        targetId: l.targetId,
+        msgType: l.msgType,
+        summary: l.summary,
+        status: l.status,
+        dryRun: l.dryRun,
+        durationMs: l.durationMs,
+      })),
     });
   });
 
@@ -404,6 +450,58 @@ export function createAdminRoutes() {
     );
 
     return c.json({ ok: true, result });
+  });
+
+  // OAuth 2.1 grants & application audit logs
+  router.get('/api/admin/oauth/grants', async (c) => {
+    const items = await listOAuthGrants(c.env.NOTIFY_KV);
+    return c.json({ ok: true, total: items.length, items });
+  });
+
+  router.delete('/api/admin/oauth/grants/:grantId', async (c) => {
+    const grantId = c.req.param('grantId');
+    const revoked = await revokeOAuthGrant(c.env.NOTIFY_KV, grantId);
+    if (!revoked) {
+      return c.json({ ok: false, error: '该 OAuth 授权连接不存在或已吊销' }, 404);
+    }
+    const cfg = await getSystemConfig(c.env.NOTIFY_KV);
+    await writeOAuthAuditLog(
+      c.env.NOTIFY_KV,
+      {
+        event: 'revoke',
+        status: 'success',
+        ip: c.get('clientIp') || '127.0.0.1',
+        clientId: revoked.clientId,
+        clientName: revoked.clientName,
+        sourceTokenId: revoked.sourceTokenId,
+        sourceTokenName: revoked.sourceTokenName,
+        scope: revoked.scope,
+        detail: `管理员在控制台手动吊销连接（Grant: ${revoked.grantId.slice(0, 8)}）`,
+      },
+      cfg.logRetentionDays
+    );
+    return c.json({ ok: true });
+  });
+
+  router.get('/api/admin/oauth/logs', async (c) => {
+    const limitRaw = Number(c.req.query('limit') || 50);
+    const limit = Number.isFinite(limitRaw) ? Math.min(200, Math.max(1, Math.floor(limitRaw))) : 50;
+    const data = await queryOAuthAuditLogs(c.env.NOTIFY_KV, {
+      event: c.req.query('event') || undefined,
+      status: c.req.query('status') || undefined,
+      keyword: c.req.query('keyword') || undefined,
+      limit,
+    });
+    return c.json({ ok: true, ...data });
+  });
+
+  router.delete('/api/admin/oauth/logs/:key', async (c) => {
+    const key = decodeURIComponent(c.req.param('key'));
+    const deleted = await deleteOAuthAuditLog(c.env.NOTIFY_KV, key);
+    if (!deleted) {
+      return c.json({ ok: false, error: 'OAuth 申请记录不存在' }, 404);
+    }
+    return c.json({ ok: true });
   });
 
   return router;

@@ -39,8 +39,9 @@ X-Source-Token: <YOUR_SOURCE_TOKEN>
 
 | 字段 | 类型 | 必填 | 说明 |
 | :--- | :--- | :---: | :--- |
-| `scene` | string | 是 | 发送场景：`c2c` \| `group` \| `channel` \| `dms` |
-| `targetId` | string | 是 | 目标 ID（`user_openid` / `group_openid` / `channel_id` / `guild_id`） |
+| `scene` | string | 否* | 发送场景：`c2c` \| `group` \| `channel` \| `dms`（传入 `targetRemark` 自动匹配时可省略） |
+| `targetId` | string | 否* | 目标 ID（`user_openid` / `group_openid` / `channel_id` / `guild_id`；与 `targetRemark` 二选一） |
+| `targetRemark` | string | 否* | 已收集目标的备注名（如 `运维告警群`），网关自动匹配对应 `scene` 与 `targetId` |
 | `msgType` | string \| number | 否 | 消息类型：`text`(0) / `markdown`(2) / `ark`(3) / `embed`(4) / `input_notify`(6) / `media`(7) / `card`(8)，省略时根据传入内容自动推断 |
 | `content` | string | 按类型 | 纯文本内容（`msgType=text` 或频道文本） |
 | `markdown` | object | 按类型 | Markdown 内容：`{ "content": "..." }` 或模板 `{ "custom_template_id": "...", "params": [...] }` |
@@ -208,6 +209,13 @@ X-Source-Token: <YOUR_SOURCE_TOKEN>
 ```
 - **返回**：`data.file_info` 可直接填入 `/api/v1/messages/send` 的 `media.file_info`。
 
+### 4.1 目标列表与自身日志查询接口（来源 Token 鉴权）
+
+- **查询可用目标**：`GET {BASE_URL}/api/v1/targets?scene=group&keyword=告警`
+  - 返回已收集的目标 OpenID、场景与备注名，便于业务系统或 AI Agent 动态发现接收方。
+- **查询本来源最近发送日志**：`GET {BASE_URL}/api/v1/logs?limit=20&status=success`
+  - 严格按当前来源 Token 隔离，仅返回该来源自身的最近推送结果。
+
 ---
 
 ## 5. 多语言调用示例
@@ -295,8 +303,10 @@ resp, err := http.DefaultClient.Do(req)
 
 | 方法 | 路径 | 说明 |
 | :--- | :--- | :--- |
-| `GET` | `/api/auth/status` | 查询服务端是否已配置 `ADMIN_TOKEN` 环境变量（公开） |
-| `POST` | `/api/auth/login` | 校验管理员密码（公开） |
+| `GET` | `/api/auth/status` | 查询服务端是否已配置 `ADMIN_TOKEN` 环境变量及当前登录态（公开） |
+| `POST` | `/api/auth/login` | 校验管理员密码并下发 7 天有效 `HttpOnly` 会话 Cookie（公开） |
+| `POST` | `/api/auth/logout` | 清除当前管理会话 Cookie（公开） |
+| `GET` | `/api/admin/overview` | 获取总览 KPI、场景分布、高频来源与近期推送记录 |
 | `GET` / `PUT` | `/api/admin/config` | 读取 / 保存系统与 QQ 凭证配置 |
 | `POST` | `/api/admin/config/test` | 测试 QQ `AppID` / `AppSecret` 连通性 |
 | `GET` / `POST` | `/api/admin/tokens` | 查询 / 分配来源授权 Token |
@@ -308,6 +318,8 @@ resp, err := http.DefaultClient.Do(req)
 | `GET` | `/api/admin/ws/info` | 获取 WebSocket Gateway URL、AccessToken 与 `intents` |
 | `POST` | `/api/admin/ws/heartbeat` | 上报 WebSocket 桥接器在线心跳状态 |
 | `POST` | `/api/admin/ws/event` | 接收 WebSocket 转发的 QQ Dispatch 事件 |
+| `GET` / `DELETE` | `/api/admin/oauth/grants` / `:grantId` | 查看活跃 OAuth 授权连接 / 吊销单个连接 |
+| `GET` / `DELETE` | `/api/admin/oauth/logs` / `:key` | 筛选 OAuth 注册、授权与换取令牌审计记录 / 删除记录 |
 
 ---
 

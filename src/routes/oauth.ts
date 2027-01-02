@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { isRequestAdminAuthenticated } from '../middleware/auth';
-import { verifyAdminToken } from '../services/config-store';
+import { getSystemConfig, verifyAdminToken } from '../services/config-store';
 import {
   consumeAuthorizationCode,
   consumeConsentChallenge,
@@ -10,10 +10,12 @@ import {
   getOAuthClient,
   isValidRedirectUri,
   issueOAuthTokenPair,
+  type OAuthAuditEventType,
   registerOAuthClient,
   revokeOAuthToken,
   verifyClientSecret,
   verifyPkceS256,
+  writeOAuthAuditLog,
 } from '../services/oauth-store';
 import { getTokenById, listTokens, verifySourceToken } from '../services/token-store';
 import type { AppBindings, AppVariables, SourceTokenRecord } from '../types';
@@ -75,24 +77,61 @@ function parseBasicClientCredentials(
   }
 }
 
+async function logOAuthEvent(
+  kv: AppBindings['NOTIFY_KV'],
+  ip: string,
+  userAgent: string | undefined,
+  data: {
+    event: OAuthAuditEventType;
+    status: 'success' | 'failed' | 'denied';
+    clientId?: string;
+    clientName?: string;
+    redirectUri?: string;
+    sourceTokenId?: string;
+    sourceTokenName?: string;
+    scope?: string;
+    detail?: string;
+    error?: string;
+  }
+) {
+  try {
+    const cfg = await getSystemConfig(kv);
+    await writeOAuthAuditLog(
+      kv,
+      {
+        ...data,
+        ip,
+        userAgent,
+      },
+      cfg.logRetentionDays
+    );
+  } catch {
+    // Do not block OAuth flow on audit write failure
+  }
+}
+
 function renderOAuthErrorPage(title: string, detail: string): string {
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(title)} · QQBot Notify OAuth</title>
+  <title>${escapeHtml(title)} · QQBot Notify</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:#0b1120; color:#e2e8f0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
-    .card { width:100%; max-width:460px; background:#11192c; border:1px solid rgba(148,163,184,.18); border-radius:16px; padding:28px; box-shadow:0 20px 50px rgba(2,6,23,.5); }
-    h1 { margin:0 0 10px; font-size:20px; color:#f8fafc; }
-    p { margin:0; font-size:14px; line-height:1.6; color:#94a3b8; }
-    .badge { display:inline-block; margin-bottom:14px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:rgba(239,68,68,.15); color:#fca5a5; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background-color:#070b14; background-image:radial-gradient(840px circle at 12% -8%, rgba(99,102,241,.22), transparent 56%), radial-gradient(720px circle at 92% 4%, rgba(244,63,94,.16), transparent 52%), radial-gradient(rgba(148,163,184,.1) 1px, transparent 1px); background-size:100% 100%, 100% 100%, 26px 26px; color:#f1f5f9; font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; }
+    .card { width:100%; max-width:440px; background:linear-gradient(180deg, rgba(21,30,50,.92), rgba(13,19,34,.96)); border:1px solid rgba(148,163,184,.24); border-radius:16px; padding:30px; box-shadow:0 28px 70px rgba(2,6,23,.7), inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter:blur(16px); }
+    h1 { margin:0 0 10px; font-size:20px; font-weight:700; color:#f8fafc; letter-spacing:-0.02em; }
+    p { margin:0; font-size:14px; line-height:1.65; color:#94a3b8; }
+    .status-label { display:inline-block; margin-bottom:14px; padding:3px 8px; border-radius:5px; font-size:12px; font-weight:600; background:rgba(244,63,94,.15); color:#fb7185; }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="badge">OAuth 授权请求无效</div>
+    <div class="status-label">授权请求无效</div>
     <h1>${escapeHtml(title)}</h1>
     <p>${escapeHtml(detail)}</p>
   </div>
@@ -141,54 +180,62 @@ function renderConsentPage(opts: {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>授权 MCP 连接 · QQBot Notify</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing:border-box; }
-    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:radial-gradient(circle at top, #172554 0%, #0b1120 55%); color:#e2e8f0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',sans-serif; }
-    .card { width:100%; max-width:500px; background:#11192c; border:1px solid rgba(148,163,184,.18); border-radius:18px; padding:28px; box-shadow:0 24px 60px rgba(2,6,23,.55); }
-    .brand { display:flex; align-items:center; gap:10px; margin-bottom:18px; }
-    .brand-dot { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#6366f1,#38bdf8); display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; font-size:15px; }
-    .brand-title { font-size:16px; font-weight:700; color:#f8fafc; }
-    .brand-sub { font-size:12px; color:#94a3b8; }
-    h1 { margin:0 0 8px; font-size:20px; color:#f8fafc; line-height:1.35; }
-    .desc { margin:0 0 18px; font-size:13.5px; color:#94a3b8; line-height:1.6; }
-    .client-box { background:rgba(15,23,42,.7); border:1px solid rgba(148,163,184,.15); border-radius:12px; padding:12px 14px; margin-bottom:16px; font-size:13px; }
-    .client-row { display:flex; justify-content:space-between; gap:12px; padding:4px 0; }
-    .client-key { color:#94a3b8; flex-shrink:0; }
-    .client-val { color:#e2e8f0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; text-align:right; font-size:12px; }
-    .perms { margin:0 0 18px; padding:12px 14px 12px 30px; background:rgba(99,102,241,.08); border:1px solid rgba(99,102,241,.22); border-radius:12px; font-size:13px; color:#cbd5e1; line-height:1.65; }
-    .error-box { margin-bottom:16px; padding:10px 12px; border-radius:10px; background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.35); color:#fecaca; font-size:13px; }
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background-color:#070b14; background-image:radial-gradient(900px circle at 12% -8%, rgba(99,102,241,.24), transparent 56%), radial-gradient(760px circle at 92% 6%, rgba(14,165,233,.18), transparent 52%), radial-gradient(640px circle at 70% 96%, rgba(139,92,246,.14), transparent 58%), radial-gradient(rgba(148,163,184,.09) 1px, transparent 1px); background-size:100% 100%, 100% 100%, 100% 100%, 26px 26px; color:#f1f5f9; font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; -webkit-font-smoothing:antialiased; }
+    .card { width:100%; max-width:520px; background:linear-gradient(180deg, rgba(21,30,50,.9), rgba(13,19,34,.96)); border:1px solid rgba(148,163,184,.24); border-radius:18px; padding:32px; box-shadow:0 28px 70px rgba(2,6,23,.7), inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter:blur(18px); }
+    .brand { display:flex; align-items:center; gap:11px; margin-bottom:20px; }
+    .brand-icon { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#6366f1 0%,#3b82f6 58%,#06b6d4 100%); display:grid; place-items:center; color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 6px 18px -4px rgba(59,130,246,.55); flex-shrink:0; }
+    .brand-icon svg { width:18px; height:18px; }
+    .brand-title { font-size:15.5px; font-weight:700; color:#f8fafc; letter-spacing:-0.02em; }
+    .brand-sub { font-size:12px; color:#93a3bc; margin-top:1px; }
+    h1 { margin:0 0 8px; font-size:20px; font-weight:700; color:#f8fafc; line-height:1.35; letter-spacing:-0.02em; text-wrap:balance; }
+    .desc { margin:0 0 18px; font-size:13.5px; color:#93a3bc; line-height:1.6; }
+    .client-box { background:rgba(9,14,26,.72); border:1px solid rgba(148,163,184,.16); border-radius:11px; padding:12px 14px; margin-bottom:16px; font-size:13px; }
+    .client-row { display:flex; justify-content:space-between; gap:12px; padding:5px 0; border-bottom:1px solid rgba(148,163,184,.1); }
+    .client-row:last-child { border-bottom:0; }
+    .client-key { color:#93a3bc; flex-shrink:0; }
+    .client-val { color:#e2e8f0; font-family:"JetBrains Mono",ui-monospace,monospace; word-break:break-all; text-align:right; font-size:12px; }
+    .perms { margin:0 0 18px; padding:12px 14px 12px 30px; background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(56,189,248,.1)); border:1px solid rgba(129,140,248,.28); border-radius:11px; font-size:13px; color:#e2e8f0; line-height:1.65; }
+    .error-box { margin-bottom:16px; padding:10px 12px; border-radius:8px; background:rgba(244,63,94,.15); border:1px solid rgba(244,63,94,.34); color:#fda4af; font-size:13px; }
     .field { margin-bottom:16px; }
     .field label { display:block; font-size:13px; font-weight:600; color:#cbd5e1; margin-bottom:8px; }
-    .input { width:100%; padding:11px 13px; border-radius:10px; border:1px solid rgba(148,163,184,.24); background:#0b1222; color:#f8fafc; font-size:14px; outline:none; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
-    .input:focus { border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.2); }
-    .hint { margin-top:6px; font-size:12px; color:#94a3b8; line-height:1.5; }
+    .input { width:100%; padding:10px 12px; border-radius:9px; border:1px solid rgba(148,163,184,.26); background:rgba(9,14,26,.78); color:#f8fafc; font-size:13.5px; outline:none; font-family:"JetBrains Mono",ui-monospace,monospace; transition:border-color .15s, box-shadow .15s; }
+    .input:focus { border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.28); }
+    .hint { margin-top:6px; font-size:12px; color:#93a3bc; line-height:1.5; }
     .token-list { display:flex; flex-direction:column; gap:8px; max-height:220px; overflow:auto; }
-    .token-opt { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,.18); background:#0b1222; cursor:pointer; }
-    .token-opt:hover { border-color:#6366f1; }
+    .token-opt { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,.2); background:rgba(9,14,26,.72); cursor:pointer; transition:border-color .15s, background .15s; }
+    .token-opt:hover { border-color:#6366f1; background:rgba(30,42,68,.85); }
     .token-opt input { margin-top:3px; accent-color:#6366f1; }
     .token-name { font-size:13.5px; font-weight:600; color:#f8fafc; }
-    .token-sub { font-size:12px; color:#94a3b8; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .token-sub { font-size:12px; color:#93a3bc; font-family:"JetBrains Mono",ui-monospace,monospace; margin-top:2px; }
     .actions { display:flex; gap:10px; margin-top:20px; }
-    .btn { flex:1; padding:11px 16px; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; border:1px solid transparent; }
-    .btn-primary { background:linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; }
-    .btn-primary:hover { filter:brightness(1.06); }
-    .btn-secondary { background:rgba(148,163,184,.1); border-color:rgba(148,163,184,.2); color:#cbd5e1; }
-    .btn-secondary:hover { background:rgba(148,163,184,.16); }
-    .footer-note { margin-top:16px; font-size:12px; color:#64748b; text-align:center; }
+    .btn { flex:1; padding:10px 16px; border-radius:9px; font-size:13.5px; font-weight:600; cursor:pointer; border:1px solid transparent; transition:background .15s, border-color .15s, transform .12s, box-shadow .15s; }
+    .btn:active { transform:scale(.985); }
+    .btn-primary { background:linear-gradient(135deg,#6366f1 0%,#4f46e5 52%,#2563eb 100%); border-color:rgba(129,140,248,.45); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.24), 0 8px 22px -6px rgba(79,70,229,.6); }
+    .btn-primary:hover { background:linear-gradient(135deg,#7376f8 0%,#5b52f0 52%,#3b82f6 100%); }
+    .btn-secondary { background:rgba(9,14,26,.72); border-color:rgba(148,163,184,.26); color:#cbd5e1; }
+    .btn-secondary:hover { background:rgba(30,42,68,.85); border-color:#6366f1; }
+    .footer-note { margin-top:18px; font-size:12px; color:#64748b; text-align:center; }
   </style>
 </head>
 <body>
   <div class="card">
     <div class="brand">
-      <div class="brand-dot">QQ</div>
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      </div>
       <div>
-        <div class="brand-title">QQBot Notify · MCP OAuth 2.1</div>
-        <div class="brand-sub">标准 OAuth 授权确认</div>
+        <div class="brand-title">QQBot Notify</div>
+        <div class="brand-sub">MCP OAuth 2.1 授权确认</div>
       </div>
     </div>
 
-    <h1>允许「${escapeHtml(opts.clientName)}」连接你的 QQ 通知网关？</h1>
-    <p class="desc">授权后，该 AI Agent 将通过标准 OAuth 令牌调用 MCP 接口；随时可在控制台禁用对应来源 Token 立即撤销访问权限。</p>
+    <h1>允许「${escapeHtml(opts.clientName)}」连接你的通知网关？</h1>
+    <p class="desc">授权后，该 AI Agent 将通过标准 OAuth 令牌调用 MCP 接口；随时可在控制台「OAuth 记录」或「来源 Token」中立即撤销访问权限。</p>
 
     <div class="client-box">
       <div class="client-row"><span class="client-key">客户端名称</span><span class="client-val">${escapeHtml(opts.clientName)}</span></div>
@@ -306,15 +353,34 @@ export function createOAuthRoutes() {
   // RFC 7591: Dynamic Client Registration
   router.post('/oauth/register', async (c) => {
     setPublicCors(c, 'POST, OPTIONS');
+    const ip = c.get('clientIp') || '127.0.0.1';
+    const ua = c.req.header('user-agent');
+
     let body: Record<string, unknown>;
     try {
       body = (await c.req.json()) as Record<string, unknown>;
     } catch {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'register',
+        status: 'failed',
+        error: 'Invalid JSON body',
+      });
       return c.json({ error: 'invalid_client_metadata', error_description: 'Invalid JSON body' }, 400);
     }
 
+    const clientName =
+      typeof body.client_name === 'string' && body.client_name.trim()
+        ? body.client_name.trim()
+        : 'MCP OAuth Client';
+
     const rawRedirectUris = body.redirect_uris;
     if (!Array.isArray(rawRedirectUris) || rawRedirectUris.length === 0 || rawRedirectUris.length > 10) {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'register',
+        status: 'failed',
+        clientName,
+        error: 'redirect_uris 必须为 1~10 个合法回调地址',
+      });
       return c.json(
         {
           error: 'invalid_redirect_uri',
@@ -327,6 +393,12 @@ export function createOAuthRoutes() {
     const redirectUris: string[] = [];
     for (const uri of rawRedirectUris) {
       if (typeof uri !== 'string' || !isValidRedirectUri(uri)) {
+        await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+          event: 'register',
+          status: 'failed',
+          clientName,
+          error: '包含非法 redirect_uri（仅允许 https 或本地 loopback）',
+        });
         return c.json(
           {
             error: 'invalid_redirect_uri',
@@ -345,11 +417,6 @@ export function createOAuthRoutes() {
     const tokenEndpointAuthMethod =
       rawMethod === 'client_secret_post' || rawMethod === 'client_secret_basic' ? rawMethod : 'none';
 
-    const clientName =
-      typeof body.client_name === 'string' && body.client_name.trim()
-        ? body.client_name.trim()
-        : 'MCP OAuth Client';
-
     const scope = normalizeScope(typeof body.scope === 'string' ? body.scope : undefined);
 
     const { client, clientSecret } = await registerOAuthClient(c.env.NOTIFY_KV, {
@@ -357,6 +424,16 @@ export function createOAuthRoutes() {
       redirectUris,
       tokenEndpointAuthMethod,
       scope,
+    });
+
+    await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+      event: 'register',
+      status: 'success',
+      clientId: client.clientId,
+      clientName: client.clientName,
+      redirectUri: redirectUris[0],
+      scope: client.scope,
+      detail: `动态注册成功（认证方式: ${client.tokenEndpointAuthMethod}，回调数: ${redirectUris.length}）`,
     });
 
     const responsePayload: Record<string, unknown> = {
@@ -380,6 +457,8 @@ export function createOAuthRoutes() {
 
   // OAuth 2.1 Authorization Endpoint (GET: render consent screen)
   router.get('/oauth/authorize', async (c) => {
+    const ip = c.get('clientIp') || '127.0.0.1';
+    const ua = c.req.header('user-agent');
     const responseType = c.req.query('response_type') || '';
     const clientId = c.req.query('client_id') || '';
     const redirectUri = c.req.query('redirect_uri') || '';
@@ -391,6 +470,12 @@ export function createOAuthRoutes() {
 
     const client = await getOAuthClient(c.env.NOTIFY_KV, clientId);
     if (!client) {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'authorize_view',
+        status: 'failed',
+        clientId: clientId || undefined,
+        error: 'client_id 不存在或已过期',
+      });
       return c.html(
         renderOAuthErrorPage('未注册的客户端', 'client_id 不存在或已过期，请让客户端重新发起 OAuth 注册。'),
         400
@@ -398,6 +483,14 @@ export function createOAuthRoutes() {
     }
 
     if (!redirectUri || !client.redirectUris.includes(redirectUri)) {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'authorize_view',
+        status: 'failed',
+        clientId: client.clientId,
+        clientName: client.clientName,
+        redirectUri: redirectUri || undefined,
+        error: 'redirect_uri 与客户端注册地址不匹配',
+      });
       return c.html(
         renderOAuthErrorPage('回调地址不匹配', 'redirect_uri 与该客户端注册的地址不一致，已拒绝重定向。'),
         400
@@ -413,6 +506,14 @@ export function createOAuthRoutes() {
     };
 
     if (responseType !== 'code') {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'authorize_view',
+        status: 'failed',
+        clientId: client.clientId,
+        clientName: client.clientName,
+        redirectUri,
+        error: `不支持的 response_type: ${responseType}`,
+      });
       return redirectError('unsupported_response_type', 'Only response_type=code is supported');
     }
 
@@ -421,6 +522,14 @@ export function createOAuthRoutes() {
       codeChallengeMethod !== 'S256' ||
       !/^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge)
     ) {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'authorize_view',
+        status: 'failed',
+        clientId: client.clientId,
+        clientName: client.clientName,
+        redirectUri,
+        error: '缺少或非法的 PKCE S256 参数',
+      });
       return redirectError(
         'invalid_request',
         'PKCE S256 (valid base64url code_challenge & code_challenge_method=S256) is required'
@@ -440,6 +549,16 @@ export function createOAuthRoutes() {
     const isAdmin = await isRequestAdminAuthenticated(c);
     const tokens = isAdmin ? await listTokens(c.env.NOTIFY_KV) : [];
 
+    await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+      event: 'authorize_view',
+      status: 'success',
+      clientId: client.clientId,
+      clientName: client.clientName,
+      redirectUri,
+      scope,
+      detail: isAdmin ? '已打开授权确认页（管理员登录态）' : '已打开授权确认页（等待输入来源 Token）',
+    });
+
     c.header('Cache-Control', 'no-store');
     return c.html(
       renderConsentPage({
@@ -456,9 +575,16 @@ export function createOAuthRoutes() {
 
   // OAuth 2.1 Authorization Endpoint (POST: process approval/denial)
   router.post('/oauth/authorize', async (c) => {
+    const ip = c.get('clientIp') || '127.0.0.1';
+    const ua = c.req.header('user-agent');
     const reqOrigin = c.req.header('origin');
     const expectedOrigin = getOrigin(c);
     if (reqOrigin && reqOrigin !== expectedOrigin) {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'authorize_approve',
+        status: 'failed',
+        error: '拦截跨站授权表单提交',
+      });
       return c.html(
         renderOAuthErrorPage('跨站请求被拒绝', '授权表单必须从本服务域名提交。'),
         403
@@ -474,6 +600,11 @@ export function createOAuthRoutes() {
 
     const consentReq = await consumeConsentChallenge(c.env.NOTIFY_KV, csrfToken);
     if (!consentReq) {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'authorize_approve',
+        status: 'failed',
+        error: '授权表单防伪令牌过期或重复提交',
+      });
       return c.html(
         renderOAuthErrorPage('授权会话已过期', '本次授权确认已超时或已被使用，请返回 AI Agent 平台重新发起连接。'),
         400
@@ -486,6 +617,15 @@ export function createOAuthRoutes() {
     }
 
     if (decision !== 'approve') {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'authorize_deny',
+        status: 'denied',
+        clientId: client.clientId,
+        clientName: client.clientName,
+        redirectUri: consentReq.redirectUri,
+        scope: consentReq.scope,
+        detail: '用户拒绝了该客户端的授权申请',
+      });
       const target = new URL(consentReq.redirectUri);
       target.searchParams.set('error', 'access_denied');
       target.searchParams.set('error_description', 'User denied the authorization request');
@@ -523,6 +663,15 @@ export function createOAuthRoutes() {
     }
 
     if (!chosenSource) {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'authorize_approve',
+        status: 'failed',
+        clientId: client.clientId,
+        clientName: client.clientName,
+        redirectUri: consentReq.redirectUri,
+        scope: consentReq.scope,
+        error: errorMessage,
+      });
       const freshCsrf = await createConsentChallenge(c.env.NOTIFY_KV, {
         clientId: consentReq.clientId,
         redirectUri: consentReq.redirectUri,
@@ -559,6 +708,18 @@ export function createOAuthRoutes() {
       resource: consentReq.resource,
     });
 
+    await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+      event: 'authorize_approve',
+      status: 'success',
+      clientId: client.clientId,
+      clientName: client.clientName,
+      redirectUri: consentReq.redirectUri,
+      sourceTokenId: chosenSource.id,
+      sourceTokenName: chosenSource.name,
+      scope: consentReq.scope,
+      detail: `已同意授权并签发一次性授权码（绑定来源: ${chosenSource.name}）`,
+    });
+
     const target = new URL(consentReq.redirectUri);
     target.searchParams.set('code', code);
     if (consentReq.state) {
@@ -572,6 +733,8 @@ export function createOAuthRoutes() {
     setPublicCors(c, 'POST, OPTIONS');
     c.header('Cache-Control', 'no-store');
     c.header('Pragma', 'no-cache');
+    const ip = c.get('clientIp') || '127.0.0.1';
+    const ua = c.req.header('user-agent');
 
     let params: Record<string, string> = {};
     const contentType = (c.req.header('content-type') || '').toLowerCase();
@@ -595,18 +758,38 @@ export function createOAuthRoutes() {
     const clientId = (basicCreds.clientId || params.client_id || '').trim();
     const clientSecret = basicCreds.clientSecret || params.client_secret;
     const grantType = (params.grant_type || '').trim();
+    const eventType: OAuthAuditEventType =
+      grantType === 'refresh_token' ? 'token_refresh' : 'token_exchange';
 
     if (!clientId) {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: eventType,
+        status: 'failed',
+        error: '缺少 client_id',
+      });
       return c.json({ error: 'invalid_client', error_description: 'Missing client_id' }, 401);
     }
 
     const client = await getOAuthClient(c.env.NOTIFY_KV, clientId);
     if (!client) {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: eventType,
+        status: 'failed',
+        clientId,
+        error: '未知的 client_id',
+      });
       return c.json({ error: 'invalid_client', error_description: 'Unknown client_id' }, 401);
     }
 
     const secretOk = await verifyClientSecret(client, clientSecret);
     if (!secretOk) {
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: eventType,
+        status: 'failed',
+        clientId: client.clientId,
+        clientName: client.clientName,
+        error: '客户端密钥校验失败',
+      });
       return c.json({ error: 'invalid_client', error_description: 'Invalid client credentials' }, 401);
     }
 
@@ -616,6 +799,13 @@ export function createOAuthRoutes() {
       const codeVerifier = (params.code_verifier || '').trim();
 
       if (!code || !redirectUri || !codeVerifier) {
+        await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+          event: 'token_exchange',
+          status: 'failed',
+          clientId: client.clientId,
+          clientName: client.clientName,
+          error: '缺少 code / redirect_uri / code_verifier',
+        });
         return c.json(
           {
             error: 'invalid_request',
@@ -627,6 +817,14 @@ export function createOAuthRoutes() {
 
       const authCode = await consumeAuthorizationCode(c.env.NOTIFY_KV, code);
       if (!authCode) {
+        await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+          event: 'token_exchange',
+          status: 'failed',
+          clientId: client.clientId,
+          clientName: client.clientName,
+          redirectUri,
+          error: '授权码无效、已过期或已使用',
+        });
         return c.json(
           { error: 'invalid_grant', error_description: 'Authorization code is invalid, expired, or already used' },
           400
@@ -634,6 +832,14 @@ export function createOAuthRoutes() {
       }
 
       if (authCode.clientId !== client.clientId || authCode.redirectUri !== redirectUri) {
+        await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+          event: 'token_exchange',
+          status: 'failed',
+          clientId: client.clientId,
+          clientName: client.clientName,
+          redirectUri,
+          error: '授权码与客户端或回调地址不匹配',
+        });
         return c.json(
           { error: 'invalid_grant', error_description: 'Authorization code does not match client or redirect_uri' },
           400
@@ -642,11 +848,27 @@ export function createOAuthRoutes() {
 
       const pkceOk = await verifyPkceS256(codeVerifier, authCode.codeChallenge);
       if (!pkceOk) {
+        await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+          event: 'token_exchange',
+          status: 'failed',
+          clientId: client.clientId,
+          clientName: client.clientName,
+          redirectUri,
+          error: 'PKCE code_verifier 校验失败',
+        });
         return c.json({ error: 'invalid_grant', error_description: 'PKCE code_verifier mismatch' }, 400);
       }
 
       const sourceRecord = await getTokenById(c.env.NOTIFY_KV, authCode.sourceTokenId);
       if (!sourceRecord || !sourceRecord.enabled) {
+        await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+          event: 'token_exchange',
+          status: 'failed',
+          clientId: client.clientId,
+          clientName: client.clientName,
+          sourceTokenId: authCode.sourceTokenId,
+          error: '绑定的来源 Token 已被禁用或删除',
+        });
         return c.json(
           { error: 'invalid_grant', error_description: 'Bound source token is disabled or removed' },
           400
@@ -655,9 +877,24 @@ export function createOAuthRoutes() {
 
       const issued = await issueOAuthTokenPair(c.env.NOTIFY_KV, {
         clientId: client.clientId,
+        clientName: client.clientName,
         sourceTokenId: sourceRecord.id,
+        sourceTokenName: sourceRecord.name,
         scope: authCode.scope,
         resource: authCode.resource,
+        ip,
+      });
+
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'token_exchange',
+        status: 'success',
+        clientId: client.clientId,
+        clientName: client.clientName,
+        redirectUri,
+        sourceTokenId: sourceRecord.id,
+        sourceTokenName: sourceRecord.name,
+        scope: issued.scope,
+        detail: `PKCE 校验通过，已签发访问令牌与刷新令牌（Grant: ${issued.grantId.slice(0, 8)}）`,
       });
 
       return c.json({
@@ -672,11 +909,25 @@ export function createOAuthRoutes() {
     if (grantType === 'refresh_token') {
       const refreshToken = (params.refresh_token || '').trim();
       if (!refreshToken) {
+        await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+          event: 'token_refresh',
+          status: 'failed',
+          clientId: client.clientId,
+          clientName: client.clientName,
+          error: '缺少 refresh_token',
+        });
         return c.json({ error: 'invalid_request', error_description: 'Missing refresh_token' }, 400);
       }
 
       const stored = await consumeRefreshToken(c.env.NOTIFY_KV, refreshToken);
       if (!stored || stored.clientId !== client.clientId) {
+        await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+          event: 'token_refresh',
+          status: 'failed',
+          clientId: client.clientId,
+          clientName: client.clientName,
+          error: 'refresh_token 无效、已过期或已吊销',
+        });
         return c.json(
           { error: 'invalid_grant', error_description: 'Refresh token is invalid, expired, or revoked' },
           400
@@ -685,6 +936,14 @@ export function createOAuthRoutes() {
 
       const sourceRecord = await getTokenById(c.env.NOTIFY_KV, stored.sourceTokenId);
       if (!sourceRecord || !sourceRecord.enabled) {
+        await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+          event: 'token_refresh',
+          status: 'failed',
+          clientId: client.clientId,
+          clientName: client.clientName,
+          sourceTokenId: stored.sourceTokenId,
+          error: '绑定的来源 Token 已被禁用或删除',
+        });
         return c.json(
           { error: 'invalid_grant', error_description: 'Bound source token is disabled or removed' },
           400
@@ -692,10 +951,25 @@ export function createOAuthRoutes() {
       }
 
       const issued = await issueOAuthTokenPair(c.env.NOTIFY_KV, {
+        grantId: stored.grantId,
         clientId: client.clientId,
+        clientName: client.clientName,
         sourceTokenId: sourceRecord.id,
+        sourceTokenName: sourceRecord.name,
         scope: stored.scope,
         resource: stored.resource,
+        ip,
+      });
+
+      await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+        event: 'token_refresh',
+        status: 'success',
+        clientId: client.clientId,
+        clientName: client.clientName,
+        sourceTokenId: sourceRecord.id,
+        sourceTokenName: sourceRecord.name,
+        scope: issued.scope,
+        detail: `已轮换刷新令牌并签发新访问令牌（Grant: ${issued.grantId.slice(0, 8)}）`,
       });
 
       return c.json({
@@ -716,6 +990,8 @@ export function createOAuthRoutes() {
   // RFC 7009: Token Revocation Endpoint
   router.post('/oauth/revoke', async (c) => {
     setPublicCors(c, 'POST, OPTIONS');
+    const ip = c.get('clientIp') || '127.0.0.1';
+    const ua = c.req.header('user-agent');
     try {
       const contentType = (c.req.header('content-type') || '').toLowerCase();
       let token = '';
@@ -727,7 +1003,16 @@ export function createOAuthRoutes() {
         token = typeof body.token === 'string' ? body.token.trim() : '';
       }
       if (token) {
-        await revokeOAuthToken(c.env.NOTIFY_KV, token);
+        const revoked = await revokeOAuthToken(c.env.NOTIFY_KV, token);
+        await logOAuthEvent(c.env.NOTIFY_KV, ip, ua, {
+          event: 'revoke',
+          status: 'success',
+          clientId: revoked.clientId,
+          sourceTokenId: revoked.sourceTokenId,
+          detail: revoked.grantId
+            ? `客户端主动吊销 OAuth 连接（Grant: ${revoked.grantId.slice(0, 8)}）`
+            : '收到客户端令牌吊销请求',
+        });
       }
     } catch {
       // RFC 7009 specifies 200 OK even if token is invalid/unknown

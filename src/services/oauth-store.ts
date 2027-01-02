@@ -7,6 +7,9 @@ const OAUTH_CSRF_PREFIX = 'oauth:csrf:';
 const OAUTH_CODE_PREFIX = 'oauth:code:';
 const OAUTH_ACCESS_PREFIX = 'oauth:access:';
 const OAUTH_REFRESH_PREFIX = 'oauth:refresh:';
+const OAUTH_GRANT_PREFIX = 'oauth:grant:';
+const OAUTH_LOG_PREFIX = 'oauth:log:';
+const MAX_TIMESTAMP = 9999999999999;
 
 export const OAUTH_ACCESS_TOKEN_TTL_SECONDS = 24 * 60 * 60; // 24 hours
 export const OAUTH_REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
@@ -49,12 +52,57 @@ export interface OAuthAuthCodeRecord {
 }
 
 export interface OAuthTokenRecord {
+  grantId?: string;
   clientId: string;
   sourceTokenId: string;
   scope: string;
   resource: string;
   expiresAt: number;
   createdAt: number;
+}
+
+export interface OAuthGrantRecord {
+  grantId: string;
+  clientId: string;
+  clientName: string;
+  sourceTokenId: string;
+  sourceTokenName: string;
+  scope: string;
+  resource: string;
+  accessHash: string;
+  refreshHash: string;
+  ip: string;
+  createdAt: string;
+  updatedAt: string;
+  accessExpiresAt: string;
+  refreshExpiresAt: string;
+}
+
+export type OAuthAuditEventType =
+  | 'register'
+  | 'authorize_view'
+  | 'authorize_approve'
+  | 'authorize_deny'
+  | 'token_exchange'
+  | 'token_refresh'
+  | 'revoke';
+
+export interface OAuthAuditLogRecord {
+  id: string;
+  key: string;
+  timestamp: string;
+  event: OAuthAuditEventType;
+  status: 'success' | 'failed' | 'denied';
+  ip: string;
+  clientId?: string;
+  clientName?: string;
+  redirectUri?: string;
+  sourceTokenId?: string;
+  sourceTokenName?: string;
+  scope?: string;
+  detail?: string;
+  error?: string;
+  userAgent?: string;
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -242,18 +290,24 @@ export async function consumeAuthorizationCode(
 export async function issueOAuthTokenPair(
   kv: KVNamespaceLike,
   input: {
+    grantId?: string;
     clientId: string;
+    clientName?: string;
     sourceTokenId: string;
+    sourceTokenName?: string;
     scope: string;
     resource: string;
+    ip?: string;
   }
 ): Promise<{
+  grantId: string;
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
   scope: string;
 }> {
   const now = Date.now();
+  const grantId = input.grantId || crypto.randomUUID();
   const accessToken = `qbo_${generateRandomBase64Url(32)}`;
   const refreshToken = `qbr_${generateRandomBase64Url(32)}`;
   const [accessHash, refreshHash] = await Promise.all([
@@ -261,34 +315,71 @@ export async function issueOAuthTokenPair(
     sha256Hex(refreshToken),
   ]);
 
+  const existingGrant = input.grantId
+    ? await kv.get<OAuthGrantRecord>(`${OAUTH_GRANT_PREFIX}${input.grantId}`, 'json')
+    : null;
+
+  const accessExpiresAtMs = now + OAUTH_ACCESS_TOKEN_TTL_SECONDS * 1000;
+  const refreshExpiresAtMs = now + OAUTH_REFRESH_TOKEN_TTL_SECONDS * 1000;
+
   const accessRecord: OAuthTokenRecord = {
+    grantId,
     clientId: input.clientId,
     sourceTokenId: input.sourceTokenId,
     scope: input.scope,
     resource: input.resource,
     createdAt: now,
-    expiresAt: now + OAUTH_ACCESS_TOKEN_TTL_SECONDS * 1000,
+    expiresAt: accessExpiresAtMs,
   };
 
   const refreshRecord: OAuthTokenRecord = {
+    grantId,
     clientId: input.clientId,
     sourceTokenId: input.sourceTokenId,
     scope: input.scope,
     resource: input.resource,
     createdAt: now,
-    expiresAt: now + OAUTH_REFRESH_TOKEN_TTL_SECONDS * 1000,
+    expiresAt: refreshExpiresAtMs,
   };
 
-  await Promise.all([
+  const grantRecord: OAuthGrantRecord = {
+    grantId,
+    clientId: input.clientId,
+    clientName: input.clientName || existingGrant?.clientName || 'MCP OAuth Client',
+    sourceTokenId: input.sourceTokenId,
+    sourceTokenName: input.sourceTokenName || existingGrant?.sourceTokenName || input.sourceTokenId,
+    scope: input.scope,
+    resource: input.resource,
+    accessHash,
+    refreshHash,
+    ip: input.ip || existingGrant?.ip || '127.0.0.1',
+    createdAt: existingGrant?.createdAt || new Date(now).toISOString(),
+    updatedAt: new Date(now).toISOString(),
+    accessExpiresAt: new Date(accessExpiresAtMs).toISOString(),
+    refreshExpiresAt: new Date(refreshExpiresAtMs).toISOString(),
+  };
+
+  const writes: Promise<void>[] = [
     kv.put(`${OAUTH_ACCESS_PREFIX}${accessHash}`, JSON.stringify(accessRecord), {
       expirationTtl: OAUTH_ACCESS_TOKEN_TTL_SECONDS,
     }),
     kv.put(`${OAUTH_REFRESH_PREFIX}${refreshHash}`, JSON.stringify(refreshRecord), {
       expirationTtl: OAUTH_REFRESH_TOKEN_TTL_SECONDS,
     }),
-  ]);
+    kv.put(`${OAUTH_GRANT_PREFIX}${grantId}`, JSON.stringify(grantRecord), {
+      expirationTtl: OAUTH_REFRESH_TOKEN_TTL_SECONDS,
+    }),
+  ];
+
+  // Clean up previous access token when rotating via refresh_token
+  if (existingGrant?.accessHash && existingGrant.accessHash !== accessHash) {
+    writes.push(kv.delete(`${OAUTH_ACCESS_PREFIX}${existingGrant.accessHash}`));
+  }
+
+  await Promise.all(writes);
 
   return {
+    grantId,
     accessToken,
     refreshToken,
     expiresIn: OAUTH_ACCESS_TOKEN_TTL_SECONDS,
@@ -313,13 +404,154 @@ export async function consumeRefreshToken(
   return record;
 }
 
-export async function revokeOAuthToken(kv: KVNamespaceLike, rawToken: string): Promise<void> {
-  if (!rawToken) return;
+export async function revokeOAuthToken(
+  kv: KVNamespaceLike,
+  rawToken: string
+): Promise<{ grantId?: string; clientId?: string; sourceTokenId?: string }> {
+  if (!rawToken) return {};
   const hash = await sha256Hex(rawToken);
+  const [accessRec, refreshRec] = await Promise.all([
+    kv.get<OAuthTokenRecord>(`${OAUTH_ACCESS_PREFIX}${hash}`, 'json'),
+    kv.get<OAuthTokenRecord>(`${OAUTH_REFRESH_PREFIX}${hash}`, 'json'),
+  ]);
+  const matched = accessRec || refreshRec;
+  if (matched?.grantId) {
+    await revokeOAuthGrant(kv, matched.grantId);
+    return {
+      grantId: matched.grantId,
+      clientId: matched.clientId,
+      sourceTokenId: matched.sourceTokenId,
+    };
+  }
   await Promise.all([
     kv.delete(`${OAUTH_ACCESS_PREFIX}${hash}`),
     kv.delete(`${OAUTH_REFRESH_PREFIX}${hash}`),
   ]);
+  return {
+    clientId: matched?.clientId,
+    sourceTokenId: matched?.sourceTokenId,
+  };
+}
+
+export async function listOAuthGrants(kv: KVNamespaceLike): Promise<
+  Array<
+    Omit<OAuthGrantRecord, 'accessHash' | 'refreshHash'> & {
+      sourceTokenEnabled: boolean;
+    }
+  >
+> {
+  const listed = await kv.list({ prefix: OAUTH_GRANT_PREFIX, limit: 200 });
+  const records = (
+    await Promise.all(listed.keys.map((k) => kv.get<OAuthGrantRecord>(k.name, 'json')))
+  ).filter((r): r is OAuthGrantRecord => Boolean(r));
+
+  const now = Date.now();
+  const active = records.filter((r) => new Date(r.refreshExpiresAt).getTime() > now);
+
+  const enriched = await Promise.all(
+    active.map(async (g) => {
+      const tok = await getTokenById(kv, g.sourceTokenId);
+      const { accessHash: _a, refreshHash: _r, ...publicGrant } = g;
+      return {
+        ...publicGrant,
+        sourceTokenName: tok?.name || g.sourceTokenName,
+        sourceTokenEnabled: Boolean(tok && tok.enabled),
+      };
+    })
+  );
+
+  return enriched.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+}
+
+export async function revokeOAuthGrant(
+  kv: KVNamespaceLike,
+  grantId: string
+): Promise<OAuthGrantRecord | null> {
+  if (!grantId) return null;
+  const key = `${OAUTH_GRANT_PREFIX}${grantId}`;
+  const grant = await kv.get<OAuthGrantRecord>(key, 'json');
+  if (!grant) return null;
+
+  await Promise.all([
+    kv.delete(key),
+    grant.accessHash ? kv.delete(`${OAUTH_ACCESS_PREFIX}${grant.accessHash}`) : Promise.resolve(),
+    grant.refreshHash ? kv.delete(`${OAUTH_REFRESH_PREFIX}${grant.refreshHash}`) : Promise.resolve(),
+  ]);
+  return grant;
+}
+
+export async function writeOAuthAuditLog(
+  kv: KVNamespaceLike,
+  input: Omit<OAuthAuditLogRecord, 'id' | 'key' | 'timestamp'>,
+  retentionDays = 30
+): Promise<OAuthAuditLogRecord> {
+  const nowMs = Date.now();
+  const id = crypto.randomUUID();
+  const inverted = String(Math.max(0, MAX_TIMESTAMP - nowMs)).padStart(13, '0');
+  const key = `${OAUTH_LOG_PREFIX}${inverted}:${id}`;
+  const record: OAuthAuditLogRecord = {
+    id,
+    key,
+    timestamp: new Date(nowMs).toISOString(),
+    ...input,
+    userAgent: input.userAgent ? input.userAgent.slice(0, 180) : undefined,
+  };
+  const ttlSeconds = Math.max(60, Math.floor(retentionDays * 86400));
+  await kv.put(key, JSON.stringify(record), { expirationTtl: ttlSeconds });
+  return record;
+}
+
+export async function queryOAuthAuditLogs(
+  kv: KVNamespaceLike,
+  params: {
+    event?: string;
+    status?: string;
+    keyword?: string;
+    limit?: number;
+  } = {}
+): Promise<{ items: OAuthAuditLogRecord[]; total: number }> {
+  const limit = Math.min(200, Math.max(1, params.limit ?? 50));
+  const listed = await kv.list({ prefix: OAUTH_LOG_PREFIX, limit: 300 });
+  const records = (
+    await Promise.all(listed.keys.map((k) => kv.get<OAuthAuditLogRecord>(k.name, 'json')))
+  ).filter((r): r is OAuthAuditLogRecord => Boolean(r));
+
+  const eventFilter = params.event?.trim().toLowerCase();
+  const statusFilter = params.status?.trim().toLowerCase();
+  const keywordFilter = params.keyword?.trim().toLowerCase();
+
+  const filtered = records.filter((item) => {
+    if (eventFilter && item.event.toLowerCase() !== eventFilter) return false;
+    if (statusFilter && item.status.toLowerCase() !== statusFilter) return false;
+    if (keywordFilter) {
+      const hay = [
+        item.clientName ?? '',
+        item.clientId ?? '',
+        item.sourceTokenName ?? '',
+        item.ip ?? '',
+        item.redirectUri ?? '',
+        item.detail ?? '',
+        item.error ?? '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(keywordFilter)) return false;
+    }
+    return true;
+  });
+
+  return {
+    items: filtered.slice(0, limit),
+    total: filtered.length,
+  };
+}
+
+export async function deleteOAuthAuditLog(kv: KVNamespaceLike, key: string): Promise<boolean> {
+  if (!key.startsWith(OAUTH_LOG_PREFIX)) return false;
+  const existing = await kv.get(key);
+  if (!existing) return false;
+  await kv.delete(key);
+  return true;
 }
 
 export async function verifyOAuthAccessToken(

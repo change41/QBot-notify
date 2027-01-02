@@ -6,285 +6,819 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QQBot Notify</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b1120;
-      --sidebar-bg: #0f172a;
-      --surface: #111827;
-      --surface-hover: #162033;
-      --surface-muted: #172033;
-      --border: #1e293b;
-      --border-strong: #334155;
+      --bg: #070b14;
+      --bg-mesh:
+        radial-gradient(900px circle at 10% -6%, rgba(99, 102, 241, 0.22), transparent 56%),
+        radial-gradient(760px circle at 92% 4%, rgba(14, 165, 233, 0.16), transparent 52%),
+        radial-gradient(680px circle at 72% 96%, rgba(139, 92, 246, 0.13), transparent 58%);
+      --grid-dot: rgba(148, 163, 184, 0.08);
+      --sidebar-bg: rgba(10, 15, 28, 0.8);
+      --sidebar-border: rgba(148, 163, 184, 0.14);
+      --sidebar-text: #94a3b8;
+      --sidebar-text-active: #f8fafc;
+      --sidebar-hover: rgba(148, 163, 184, 0.1);
+      --sidebar-active-bg: linear-gradient(135deg, rgba(99, 102, 241, 0.24) 0%, rgba(56, 189, 248, 0.14) 100%);
+      --sidebar-active-border: rgba(129, 140, 248, 0.42);
+      --surface: linear-gradient(180deg, rgba(21, 30, 50, 0.88) 0%, rgba(13, 19, 34, 0.94) 100%);
+      --surface-solid: #11192b;
+      --surface-hover: rgba(30, 42, 68, 0.85);
+      --surface-muted: rgba(9, 14, 26, 0.72);
+      --border: rgba(148, 163, 184, 0.15);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --specular: inset 0 1px 0 rgba(255, 255, 255, 0.07);
       --text: #f1f5f9;
-      --text-muted: #94a3b8;
+      --text-secondary: #cbd5e1;
+      --text-muted: #93a3bc;
       --primary: #6366f1;
+      --primary-grad: linear-gradient(135deg, #6366f1 0%, #4f46e5 52%, #2563eb 100%);
+      --primary-grad-hover: linear-gradient(135deg, #7376f8 0%, #5b52f0 52%, #3b82f6 100%);
       --primary-hover: #4f46e5;
+      --primary-ink: #a5b4fc;
       --primary-soft: rgba(99, 102, 241, 0.16);
-      --primary-ring: rgba(99, 102, 241, 0.28);
+      --primary-ring: rgba(99, 102, 241, 0.3);
+      --accent-sky: #38bdf8;
+      --accent-sky-soft: rgba(56, 189, 248, 0.14);
+      --accent-violet: #a78bfa;
+      --accent-violet-soft: rgba(167, 139, 250, 0.15);
       --success: #34d399;
-      --success-soft: rgba(16, 185, 129, 0.14);
+      --success-soft: rgba(16, 185, 129, 0.15);
       --danger: #fb7185;
-      --danger-soft: rgba(244, 63, 94, 0.14);
+      --danger-soft: rgba(244, 63, 94, 0.15);
       --warn: #fbbf24;
-      --warn-soft: rgba(245, 158, 11, 0.14);
-      --code-bg: #090e1a;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --code-bg: #060a13;
       --code-text: #e2e8f0;
-      --radius: 10px;
-      --shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
-      --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+      --hero-bg: linear-gradient(135deg, rgba(67, 56, 202, 0.34) 0%, rgba(14, 116, 144, 0.24) 52%, rgba(15, 23, 42, 0.92) 100%);
+      --hero-border: rgba(129, 140, 248, 0.34);
+      --hero-title: #f8fafc;
+      --hero-sub: #cbd5e1;
+      --hero-chip-bg: rgba(15, 23, 42, 0.54);
+      --hero-chip-border: rgba(148, 163, 184, 0.22);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 10px 30px -12px rgba(2, 6, 23, 0.65), 0 1px 2px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 28px 70px -14px rgba(2, 6, 23, 0.72);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
     html[data-theme="light"] {
-      --bg: #eef2f7;
-      --sidebar-bg: #0f172a;
-      --surface: #ffffff;
-      --surface-hover: #f8fafc;
-      --surface-muted: #f1f5f9;
-      --border: #dbe3ee;
-      --border-strong: #cbd5e1;
+      --bg: #eef2f9;
+      --bg-mesh:
+        radial-gradient(960px circle at 8% -10%, rgba(99, 102, 241, 0.16), transparent 55%),
+        radial-gradient(840px circle at 94% 0%, rgba(14, 165, 233, 0.15), transparent 52%),
+        radial-gradient(760px circle at 60% 100%, rgba(139, 92, 246, 0.1), transparent 58%);
+      --grid-dot: rgba(71, 85, 105, 0.09);
+      --sidebar-bg: rgba(255, 255, 255, 0.78);
+      --sidebar-border: rgba(148, 163, 184, 0.26);
+      --sidebar-text: #475569;
+      --sidebar-text-active: #0f172a;
+      --sidebar-hover: rgba(99, 102, 241, 0.07);
+      --sidebar-active-bg: linear-gradient(135deg, rgba(99, 102, 241, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+      --sidebar-active-border: rgba(99, 102, 241, 0.32);
+      --surface: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 251, 255, 0.92) 100%);
+      --surface-solid: #ffffff;
+      --surface-hover: rgba(241, 245, 255, 0.92);
+      --surface-muted: rgba(241, 245, 249, 0.85);
+      --border: rgba(148, 163, 184, 0.24);
+      --border-strong: rgba(148, 163, 184, 0.38);
+      --specular: inset 0 1px 0 rgba(255, 255, 255, 0.9);
       --text: #0f172a;
+      --text-secondary: #334155;
       --text-muted: #64748b;
       --primary: #4f46e5;
+      --primary-grad: linear-gradient(135deg, #6366f1 0%, #4f46e5 52%, #2563eb 100%);
+      --primary-grad-hover: linear-gradient(135deg, #4f46e5 0%, #4338ca 52%, #1d4ed8 100%);
       --primary-hover: #4338ca;
-      --primary-soft: #eef2ff;
-      --primary-ring: rgba(79, 70, 229, 0.18);
-      --success: #16a34a;
-      --success-soft: #ecfdf5;
-      --danger: #dc2626;
-      --danger-soft: #fef2f2;
+      --primary-ink: #4338ca;
+      --primary-soft: rgba(79, 70, 229, 0.1);
+      --primary-ring: rgba(79, 70, 229, 0.2);
+      --accent-sky: #0284c7;
+      --accent-sky-soft: rgba(14, 165, 233, 0.12);
+      --accent-violet: #7c3aed;
+      --accent-violet-soft: rgba(124, 58, 237, 0.11);
+      --success: #059669;
+      --success-soft: rgba(16, 185, 129, 0.12);
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.1);
       --warn: #d97706;
-      --warn-soft: #fffbeb;
-      --code-bg: #0f172a;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --code-bg: #0b1120;
       --code-text: #e2e8f0;
-      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --hero-bg: linear-gradient(135deg, #1e1b4b 0%, #312e81 48%, #0c4a6e 100%);
+      --hero-border: rgba(99, 102, 241, 0.35);
+      --hero-title: #ffffff;
+      --hero-sub: #cbd5e1;
+      --hero-chip-bg: rgba(255, 255, 255, 0.1);
+      --hero-chip-border: rgba(255, 255, 255, 0.18);
+      --shadow: 0 10px 28px -10px rgba(30, 41, 59, 0.1), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 24px 60px -12px rgba(30, 41, 59, 0.18);
     }
 
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: var(--bg);
+      font-family: var(--sans);
+      background-color: var(--bg);
+      background-image: var(--bg-mesh), radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 100% 100%, 26px 26px;
+      background-attachment: fixed;
       color: var(--text);
       line-height: 1.55;
       font-size: 14px;
-      letter-spacing: 0.01em;
+      letter-spacing: 0.008em;
       -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
     button, input, select, textarea { font: inherit; color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
 
-    /* Login screen */
+    /* Split Atmospheric Login Screen */
     .login-wrap {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
-      background:
-        radial-gradient(640px circle at 20% 15%, rgba(99, 102, 241, 0.16), transparent 60%),
-        radial-gradient(520px circle at 82% 85%, rgba(56, 189, 248, 0.1), transparent 60%),
-        var(--bg);
+      padding: 28px;
     }
-    .login-card {
+    .login-shell {
       width: 100%;
-      max-width: 420px;
+      max-width: 880px;
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 32px;
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
+      box-shadow: var(--shadow-lg), var(--specular);
+      backdrop-filter: blur(18px);
+    }
+    .login-showcase {
+      position: relative;
+      padding: 40px 36px;
+      background: linear-gradient(145deg, #1e1b4b 0%, #312e81 46%, #0c4a6e 100%);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .login-showcase::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(420px circle at 90% 10%, rgba(56, 189, 248, 0.28), transparent 60%),
+        radial-gradient(360px circle at 10% 95%, rgba(167, 139, 250, 0.25), transparent 60%),
+        radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 22px 22px;
+      pointer-events: none;
+    }
+    .login-showcase > * { position: relative; z-index: 1; }
+    .login-hero-title {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin: 22px 0 12px;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+    .login-hero-desc {
+      margin: 0 0 24px;
+      font-size: 13.5px;
+      color: rgba(226, 232, 240, 0.86);
+      line-height: 1.65;
+    }
+    .login-feature-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .login-feature {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 13px;
+      color: #f1f5f9;
+      backdrop-filter: blur(8px);
+    }
+    .login-feature svg { width: 16px; height: 16px; color: #7dd3fc; flex-shrink: 0; }
+    .login-form-pane {
+      padding: 44px 38px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .login-form-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 6px;
+      letter-spacing: -0.02em;
+    }
+    .login-form-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 24px;
     }
     .brand-row {
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 20px;
     }
     .brand-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #6366f1 0%, #3b82f6 58%, #06b6d4 100%);
       color: #fff;
       display: grid;
       place-items: center;
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: -0.5px;
       flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 6px 18px -4px rgba(59, 130, 246, 0.55);
     }
-    .brand-title { font-size: 19px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+    .brand-icon svg { width: 20px; height: 20px; }
+    .brand-title { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
 
     /* App Shell */
     .shell {
       display: grid;
-      grid-template-columns: 244px 1fr;
+      grid-template-columns: 248px minmax(0, 1fr);
       min-height: 100vh;
     }
     .sidebar {
       background: var(--sidebar-bg);
-      border-right: 1px solid #1e293b;
-      color: #e2e8f0;
+      border-right: 1px solid var(--sidebar-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: var(--sidebar-text);
       display: flex;
       flex-direction: column;
-      padding: 20px 14px;
+      padding: 18px 14px 16px;
       position: sticky;
       top: 0;
       height: 100vh;
+      overflow-y: auto;
     }
     .sidebar-brand {
       display: flex;
       align-items: center;
-      gap: 11px;
-      padding: 4px 8px 14px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-      margin-bottom: 12px;
+      gap: 10px;
+      padding: 4px 8px 16px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--sidebar-border);
+    }
+    .sidebar-brand-name {
+      font-weight: 700;
+      font-size: 15.5px;
+      color: var(--sidebar-text-active);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
     }
     .nav-list {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
       flex: 1;
     }
+    .nav-group-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 13px 10px 5px;
+      letter-spacing: 0.015em;
+    }
+    .nav-group-label:first-child { padding-top: 4px; }
     .nav-btn {
       display: flex;
       align-items: center;
       gap: 10px;
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border: 1px solid transparent;
       background: transparent;
-      border-radius: 8px;
+      border-radius: 9px;
       text-align: left;
       cursor: pointer;
-      color: #94a3b8;
+      color: var(--sidebar-text);
+      font-size: 13.5px;
       font-weight: 500;
       white-space: nowrap;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.14s var(--ease);
     }
-    .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.85; }
-    .nav-btn:hover { background: rgba(148, 163, 184, 0.1); color: #f8fafc; }
+    .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.78; transition: opacity 0.16s var(--ease), color 0.16s var(--ease); }
+    .nav-btn:hover { background: var(--sidebar-hover); color: var(--sidebar-text-active); }
+    .nav-btn:hover svg { opacity: 1; }
     .nav-btn.active {
-      background: rgba(99, 102, 241, 0.18);
-      border-color: rgba(99, 102, 241, 0.34);
-      color: #e0e7ff;
+      background: var(--sidebar-active-bg);
+      border-color: var(--sidebar-active-border);
+      color: var(--sidebar-text-active);
       font-weight: 600;
+      box-shadow: 0 4px 14px -6px rgba(99, 102, 241, 0.45);
     }
-    .nav-btn.active svg { color: #818cf8; opacity: 1; }
+    .nav-btn.active svg { color: var(--primary-ink); opacity: 1; }
 
     .sidebar-footer {
-      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      border-top: 1px solid var(--sidebar-border);
       padding-top: 12px;
-      display: flex;
-      flex-direction: column;
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
     .sidebar-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      width: 100%;
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: rgba(30, 41, 59, 0.65);
-      color: #cbd5e1;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
       cursor: pointer;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
-      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+      transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
     }
-    .sidebar-btn:hover { background: #1e293b; color: #f8fafc; border-color: #475569; }
+    .sidebar-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--primary); }
+
+    .main-shell {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 100vh;
+    }
+    .workspace-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 32px;
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 74%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .breadcrumb-current { color: var(--text); font-weight: 600; }
 
     .main {
-      padding: 26px 34px;
+      padding: 24px 32px 36px;
       min-width: 0;
-      max-width: 1400px;
+      width: 100%;
+      max-width: 1680px;
+      margin: 0 auto;
+      flex: 1;
     }
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       flex-wrap: wrap;
     }
-    .page-title { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.015em; }
+    .page-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
 
-    /* Cards & Grid */
+    /* Overview Hero Command Banner */
+    .hero-banner {
+      position: relative;
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-bottom: 18px;
+      background: var(--hero-bg);
+      border: 1px solid var(--hero-border);
+      box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      overflow: hidden;
+    }
+    .hero-banner::after {
+      content: "";
+      position: absolute;
+      right: -60px;
+      top: -80px;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, transparent 68%);
+      pointer-events: none;
+    }
+    .hero-left {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+      flex: 1 1 420px;
+    }
+    .hero-title {
+      margin: 0 0 6px;
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--hero-title);
+      letter-spacing: -0.025em;
+    }
+    .hero-sub {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      color: var(--hero-sub);
+    }
+    .hero-status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-size: 12.5px;
+      color: rgba(241, 245, 249, 0.92);
+    }
+    .hero-status-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--hero-chip-bg);
+      border: 1px solid var(--hero-chip-border);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .hero-actions {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .hero-btn-ghost {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+    .hero-btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.42);
+      color: #ffffff;
+    }
+
+    /* Cards & Grids */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: var(--shadow);
+      padding: 20px 22px;
+      box-shadow: var(--shadow), var(--specular);
       margin-bottom: 18px;
+      backdrop-filter: blur(12px);
     }
     .card-title {
       font-size: 15px;
       font-weight: 600;
-      margin: 0 0 16px;
+      margin: 0 0 15px;
+      letter-spacing: -0.01em;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
+
+    /* 4-column symmetric KPI strip */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
       margin-bottom: 18px;
     }
     .stat-card {
+      position: relative;
+      overflow: hidden;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px 20px;
-      box-shadow: var(--shadow);
+      box-shadow: var(--shadow), var(--specular);
+      transition: border-color 0.18s var(--ease), transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
     }
-    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: var(--stat-accent, var(--primary-grad));
+      opacity: 0.85;
+    }
+    .stat-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .stat-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .stat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: var(--stat-icon-bg, var(--primary-soft));
+      color: var(--stat-icon-color, var(--primary-ink));
+    }
+    .stat-icon svg { width: 17px; height: 17px; }
+    .stat-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
     .stat-value {
-      font-size: 26px;
+      font-size: 28px;
       font-weight: 700;
+      margin-top: 12px;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+    .stat-hint {
+      font-size: 12px;
+      color: var(--text-muted);
       margin-top: 8px;
-      letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
     }
-    .stat-hint { font-size: 12px; color: var(--text-muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+    /* Multi-column balanced workspaces */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+    .overview-right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+    .overview-left-card {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 0;
+      min-height: 100%;
+    }
+    .overview-left-card .table-wrap { flex: 1; }
+    .ratio-bar-wrap {
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
+    .ratio-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ratio-track {
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+      display: flex;
+    }
+    .ratio-fill-ok {
+      background: linear-gradient(90deg, #10b981, #34d399);
+      height: 100%;
+      transition: width 0.35s var(--ease);
+    }
+    .ratio-fill-err {
+      background: linear-gradient(90deg, #f43f5e, #fb7185);
+      height: 100%;
+      transition: width 0.35s var(--ease);
+    }
+
+    /* Scene Distribution & Token Bars */
+    .dist-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .dist-item {
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
+    .dist-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 7px;
+    }
+    .dist-name { color: var(--text-secondary); font-weight: 500; }
+    .dist-val { font-family: var(--mono); font-weight: 600; color: var(--text); }
+    .dist-bar {
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+    .dist-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 99px;
+      background: var(--primary-grad);
+    }
+    .mini-token-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .mini-token-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .mini-token-name { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini-token-count { font-family: var(--mono); font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+
+    /* Dedicated 2-column page splits */
+    .split-tester {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+    .split-tester > .card {
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .split-tester .response-box {
+      flex: 1;
+      min-height: 360px;
+    }
+    .split-tokens {
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .split-tokens > .card { margin-bottom: 0; }
+    .split-config {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .split-config > .card { margin-bottom: 0; }
+    .split-docs {
+      display: grid;
+      grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+    .split-docs > .card {
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .split-docs .code-box {
+      flex: 1;
+      min-height: 340px;
+    }
+    .split-agent {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .split-agent > .card { margin-bottom: 0; }
+
+    .shortcut-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--border);
+    }
+    .shortcut-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 6px;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      transition: background 0.15s var(--ease), padding-left 0.15s var(--ease);
+    }
+    .shortcut-item:hover {
+      background: var(--surface-hover);
+      padding-left: 10px;
+    }
+    .shortcut-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .shortcut-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .shortcut-arrow { color: var(--primary-ink); font-size: 14px; flex-shrink: 0; }
+    .endpoint-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .endpoint-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
+    .endpoint-meta { min-width: 0; flex: 1; }
+    .endpoint-label { font-size: 11.5px; color: var(--text-muted); }
+    .endpoint-path {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
     /* Form Controls */
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
       gap: 14px;
     }
     .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-    .field label { font-size: 13px; font-weight: 500; color: var(--text); }
+    .field label { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
     .input, .select, .textarea {
       width: 100%;
       padding: 9px 12px;
       border: 1px solid var(--border-strong);
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       background: var(--surface-muted);
       color: var(--text);
       outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+      transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease), background 0.16s var(--ease);
     }
     .input:focus, .select:focus, .textarea:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px var(--primary-ring);
-      background: var(--surface);
+      background: var(--surface-solid);
     }
-    .select option { background: var(--surface); color: var(--text); }
-    .textarea { font-family: var(--mono); font-size: 12.5px; min-height: 128px; resize: vertical; }
+    .select option { background: var(--surface-solid); color: var(--text); }
+    .textarea { font-family: var(--mono); font-size: 12.5px; min-height: 150px; resize: vertical; }
     .checkbox-row { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; }
     .checkbox-row input[type="checkbox"] { accent-color: var(--primary); width: 16px; height: 16px; cursor: pointer; }
 
     /* WebSocket Intents Checklist Grid */
     .intents-section {
-      margin: 6px 0 18px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
+      margin: 0 0 18px;
     }
     .intents-header {
       font-size: 13.5px;
@@ -294,19 +828,19 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
     }
     .intents-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      grid-template-columns: 1fr;
+      gap: 10px;
     }
     .intent-card {
       display: flex;
       align-items: flex-start;
       gap: 12px;
-      padding: 14px 16px;
+      padding: 13px 15px;
       border-radius: 10px;
       border: 1px solid var(--border-strong);
       background: var(--surface-muted);
       cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.16s var(--ease), background 0.16s var(--ease), box-shadow 0.16s var(--ease);
       user-select: none;
     }
     .intent-card:hover {
@@ -327,22 +861,23 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       flex-shrink: 0;
     }
     .intent-title {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       color: var(--text);
       line-height: 1.35;
     }
     .intent-desc {
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--text-muted);
-      margin-top: 4px;
+      margin-top: 3px;
       line-height: 1.4;
     }
     .intents-footnote {
       margin-top: 10px;
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
+      line-height: 1.5;
     }
     .intents-footnote strong {
       color: var(--text);
@@ -357,7 +892,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       justify-content: center;
       gap: 6px;
       padding: 8px 16px;
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong);
       background: var(--surface-muted);
       color: var(--text);
@@ -365,36 +900,47 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       font-weight: 500;
       font-size: 13px;
       white-space: nowrap;
-      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+      flex-shrink: 0;
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.12s var(--ease), box-shadow 0.16s var(--ease);
     }
     .btn:hover { background: var(--surface-hover); border-color: var(--primary); }
+    .btn:active { transform: scale(0.985); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
-    .btn-danger { color: var(--danger); border-color: rgba(244, 63, 94, 0.35); background: var(--danger-soft); }
+    .btn-primary {
+      background: var(--primary-grad);
+      border-color: rgba(129, 140, 248, 0.45);
+      color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 18px -6px rgba(79, 70, 229, 0.55);
+    }
+    .btn-primary:hover {
+      background: var(--primary-grad-hover);
+      border-color: rgba(165, 180, 252, 0.6);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 22px -6px rgba(79, 70, 229, 0.7);
+    }
+    .btn-danger { color: var(--danger); border-color: rgba(244, 63, 94, 0.3); background: var(--danger-soft); }
     .btn-danger:hover { background: rgba(244, 63, 94, 0.22); border-color: var(--danger); }
-    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-sm { padding: 5px 11px; font-size: 12px; }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-    /* Semantic Status Labels (clean, restrained) */
+    /* Semantic Status Labels */
     .badge {
       display: inline-flex;
       align-items: center;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11.5px;
       font-weight: 600;
       white-space: nowrap;
+      letter-spacing: 0.01em;
     }
-    .badge-success { background: var(--success-soft); color: var(--success); }
-    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-success, .badge-ok { background: var(--success-soft); color: var(--success); }
+    .badge-danger, .badge-err { background: var(--danger-soft); color: var(--danger); }
     .badge-warn { background: var(--warn-soft); color: var(--warn); }
-    .badge-info { background: var(--primary-soft); color: #818cf8; }
-    html[data-theme="light"] .badge-info { color: var(--primary); }
-    .badge-muted { background: var(--surface-muted); color: var(--text-muted); }
+    .badge-info { background: var(--primary-soft); color: var(--primary-ink); }
+    .badge-muted { background: var(--surface-muted); color: var(--text-muted); border: 1px solid var(--border); }
 
     /* Tables */
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border-radius: var(--radius-sm); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td {
       padding: 10px 12px;
@@ -409,22 +955,24 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       background: var(--surface-muted);
       white-space: nowrap;
     }
-    tr:hover td { background: var(--surface-hover); }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr { transition: background 0.12s var(--ease); }
+    tbody tr:hover td { background: var(--surface-hover); }
     .mono { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
-    .truncate { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .truncate { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* Code blocks */
     pre.code-box {
       margin: 0;
-      padding: 14px 16px;
+      padding: 15px 16px;
       background: var(--code-bg);
       color: var(--code-text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: var(--radius-sm);
       overflow-x: auto;
       font-family: var(--mono);
       font-size: 12.5px;
-      line-height: 1.55;
+      line-height: 1.62;
     }
     .copy-box {
       display: flex;
@@ -432,7 +980,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       gap: 10px;
       background: var(--surface-muted);
       border: 1px solid var(--border-strong);
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       padding: 9px 12px;
     }
     .copy-box code { flex: 1; font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
@@ -450,7 +998,8 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       position: fixed;
       inset: 0;
       z-index: 900;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image: var(--bg-mesh);
       padding: 20px 28px;
       overflow-y: auto;
     }
@@ -460,7 +1009,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       position: fixed;
       inset: 0;
       background: rgba(2, 6, 23, 0.72);
-      backdrop-filter: blur(4px);
+      backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -468,60 +1017,69 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       z-index: 1000;
     }
     .modal-card {
-      background: var(--surface);
+      background: var(--surface-solid);
       border: 1px solid var(--border-strong);
-      border-radius: 12px;
-      max-width: 780px;
+      border-radius: 16px;
+      max-width: 800px;
       width: 100%;
       max-height: 88vh;
       overflow-y: auto;
-      padding: 22px 24px;
-      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.45);
+      padding: 24px 26px;
+      box-shadow: var(--shadow-lg), var(--specular);
     }
 
     /* Toast */
     .toast {
       position: fixed;
-      right: 20px;
-      bottom: 20px;
+      right: 22px;
+      bottom: 22px;
       z-index: 1200;
-      background: #1e293b;
+      background: #0f172a;
       color: #f8fafc;
-      border: 1px solid #334155;
-      padding: 10px 16px;
-      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      padding: 11px 16px;
+      border-radius: 10px;
       font-size: 13px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      font-weight: 500;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
       max-width: 380px;
     }
-    .toast.error { background: #9f1239; border-color: #be123c; }
-    .toast.success { background: #065f46; border-color: #047857; }
+    .toast.error { background: #881337; border-color: #e11d48; }
+    .toast.success { background: #064e3b; border-color: #10b981; }
 
     .alert {
       padding: 12px 14px;
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       font-size: 13px;
       margin-bottom: 14px;
       border: 1px solid transparent;
     }
-    .alert-warn { background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.35); color: var(--warn); }
-    .alert-info { background: var(--primary-soft); border-color: rgba(99, 102, 241, 0.35); color: var(--text); }
-    .alert-danger { background: var(--danger-soft); border-color: rgba(244, 63, 94, 0.35); color: var(--danger); }
+    .alert-warn { background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.32); color: var(--warn); }
+    .alert-info { background: var(--primary-soft); border-color: rgba(99, 102, 241, 0.32); color: var(--text); }
+    .alert-danger { background: var(--danger-soft); border-color: rgba(244, 63, 94, 0.32); color: var(--danger); }
 
-    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
     .tab-btn {
-      padding: 8px 14px;
+      padding: 9px 14px;
       border: 0;
       border-bottom: 2px solid transparent;
       background: transparent;
       cursor: pointer;
       color: var(--text-muted);
+      font-size: 13px;
       font-weight: 500;
       white-space: nowrap;
-      transition: color 0.15s, border-color 0.15s;
+      flex-shrink: 0;
+      transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
     }
     .tab-btn:hover { color: var(--text); }
-    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+    .tab-btn.active { color: var(--primary-ink); border-bottom-color: var(--primary); font-weight: 600; }
 
     /* Agent Mode Switcher */
     .mode-switcher {
@@ -533,20 +1091,21 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
     .mode-card {
       text-align: left;
       padding: 18px 20px;
-      border-radius: 12px;
+      border-radius: var(--radius);
       border: 1px solid var(--border-strong);
       background: var(--surface);
+      box-shadow: var(--shadow), var(--specular);
       cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.16s var(--ease), background 0.16s var(--ease), transform 0.16s var(--ease), box-shadow 0.16s var(--ease);
     }
     .mode-card:hover {
       border-color: var(--primary);
-      background: var(--surface-hover);
+      transform: translateY(-1px);
     }
     .mode-card.active {
       border-color: var(--primary);
-      background: var(--primary-soft);
-      box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.3);
+      background: linear-gradient(135deg, var(--primary-soft) 0%, var(--accent-sky-soft) 100%);
+      box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.28), 0 10px 26px -10px rgba(99, 102, 241, 0.35);
     }
     .mode-card-title {
       font-size: 15px;
@@ -565,48 +1124,110 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
     }
     .cap-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
+      grid-template-columns: 1fr;
+      gap: 10px;
     }
     .cap-item {
       padding: 12px 14px;
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--surface-muted);
     }
-    .cap-item-name { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text); }
-    .cap-item-desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .cap-item-name { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--primary-ink); }
+    .cap-item-desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.45; }
+
+    .api-ref-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .api-ref-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+    .api-ref-path { font-family: var(--mono); color: var(--text); }
 
     .hidden { display: none !important; }
 
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+
+    @media (max-width: 1180px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .overview-grid, .split-tester, .split-tokens, .split-config, .split-docs, .split-agent {
+        grid-template-columns: 1fr;
+      }
+      .split-tester .response-box, .split-docs .code-box { min-height: 220px; }
+    }
+
     @media (max-width: 860px) {
+      .login-shell { grid-template-columns: 1fr; max-width: 460px; }
+      .login-showcase { padding: 28px 24px; }
+      .login-form-pane { padding: 28px 24px; }
       .shell { grid-template-columns: 1fr; }
-      .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid #1e293b; }
-      .nav-list { flex-direction: row; flex-wrap: wrap; }
+      .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--sidebar-border); }
+      .nav-list { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+      .nav-group-label { display: none; }
       .nav-btn { width: auto; }
-      .main { padding: 16px; }
-      .intents-grid, .mode-switcher { grid-template-columns: 1fr; }
+      .workspace-header { padding: 12px 16px; }
+      .main { padding: 18px 16px 32px; }
+      .mode-switcher, .stats-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <!-- Login View -->
   <div id="loginView" class="login-wrap hidden">
-    <div class="login-card">
-      <div class="brand-row">
-        <div class="brand-icon">QQ</div>
+    <div class="login-shell">
+      <div class="login-showcase">
         <div>
-          <h1 class="brand-title">QQBot Notify</h1>
+          <div class="brand-row">
+            <div class="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            </div>
+            <h1 class="brand-title" style="color:#fff;">QQBot Notify</h1>
+          </div>
+          <div class="login-hero-title">统一 QQ 消息推送与 AI Agent 网关</div>
+          <p class="login-hero-desc">集中管理多来源推送令牌、目标 OpenID、MCP OAuth 2.1 连接授权与全链路发送审计。</p>
+        </div>
+        <div class="login-feature-list">
+          <div class="login-feature">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>单聊 / 群聊 / 频道多类型消息统一投递与 DRY_RUN 演练</span>
+          </div>
+          <div class="login-feature">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>原生 MCP OAuth 2.1 与 OpenAPI 3.1 自定义连接器双模式</span>
+          </div>
+          <div class="login-feature">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>来源租户隔离审计日志与 OAuth 活跃连接实时吊销</span>
+          </div>
         </div>
       </div>
-      <div id="loginStatusAlert" class="alert alert-warn hidden"></div>
-      <form id="loginForm">
-        <div class="field">
-          <label for="adminPasswordInput">管理员密码</label>
-          <input id="adminPasswordInput" class="input" type="password" required autocomplete="current-password" />
-        </div>
-        <button id="loginSubmitBtn" type="submit" class="btn btn-primary" style="width:100%;padding:10px 14px;">登录控制台</button>
-      </form>
+      <div class="login-form-pane">
+        <h2 class="login-form-title">登录管理控制台</h2>
+        <p class="login-form-sub">验证通过后将自动保持 7 天登录态</p>
+        <div id="loginStatusAlert" class="alert alert-warn hidden"></div>
+        <form id="loginForm">
+          <div class="field">
+            <label for="adminPasswordInput">管理员密码</label>
+            <input id="adminPasswordInput" class="input" type="password" required autocomplete="current-password" />
+          </div>
+          <button id="loginSubmitBtn" type="submit" class="btn btn-primary" style="width:100%;padding:11px 16px;">登录控制台</button>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -614,10 +1235,13 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
   <div id="appView" class="shell ${isAuthenticated ? '' : 'hidden'}">
     <aside class="sidebar">
       <div class="sidebar-brand">
-        <div class="brand-icon" style="width:34px;height:34px;font-size:13px;">QQ</div>
-        <div style="font-weight:700;font-size:15px;color:#f8fafc;letter-spacing:-0.01em;">QQBot Notify</div>
+        <div class="brand-icon" style="width:32px;height:32px;border-radius:9px;" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        </div>
+        <div class="sidebar-brand-name">QQBot Notify</div>
       </div>
       <nav class="nav-list" id="navList">
+        <div class="nav-group-label">监控与推送</div>
         <button class="nav-btn active" data-section="overview">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
           <span>系统总览</span>
@@ -630,6 +1254,16 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
           <span>消息测试</span>
         </button>
+
+        <div class="nav-group-label">接入与安全</div>
+        <button class="nav-btn" data-section="agent">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2V6a4 4 0 0 1 4-4z"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/></svg>
+          <span>AI Agent 接入</span>
+        </button>
+        <button class="nav-btn" data-section="oauth">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          <span>OAuth 记录</span>
+        </button>
         <button class="nav-btn" data-section="tokens">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
           <span>来源 Token</span>
@@ -638,13 +1272,11 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>目标 OpenID</span>
         </button>
+
+        <div class="nav-group-label">系统管理</div>
         <button class="nav-btn" data-section="config">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>系统配置</span>
-        </button>
-        <button class="nav-btn" data-section="agent">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2V6a4 4 0 0 1 4-4z"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/></svg>
-          <span>AI Agent 接入</span>
         </button>
         <button class="nav-btn" data-section="docs">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
@@ -652,20 +1284,113 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
         </button>
       </nav>
       <div class="sidebar-footer">
-        <button id="themeToggleBtn" class="sidebar-btn" type="button">切换浅色主题</button>
+        <button id="themeToggleBtn" class="sidebar-btn" type="button">浅色主题</button>
         <button id="logoutBtn" class="sidebar-btn" type="button">退出登录</button>
       </div>
     </aside>
 
-    <main class="main">
-      <!-- Overview Section -->
-      <section id="sec-overview" class="section">
-        <div class="topbar">
-          <h2 class="page-title">系统总览</h2>
-          <button class="btn" id="refreshOverviewBtn">刷新数据</button>
+    <div class="main-shell">
+      <header class="workspace-header">
+        <div class="breadcrumb">
+          <span>QQBot Notify</span>
+          <span aria-hidden="true">/</span>
+          <span id="breadcrumbCurrent" class="breadcrumb-current">系统总览</span>
         </div>
-        <div class="stats-grid" id="overviewStats"></div>
-      </section>
+      </header>
+
+      <main class="main">
+        <!-- Overview Section -->
+        <section id="sec-overview" class="section">
+          <div class="hero-banner">
+            <div class="hero-left">
+              <h2 class="hero-title">消息网关运行总览</h2>
+              <p class="hero-sub">实时掌握 QQ 投递通道、来源令牌、OAuth 2.1 会话与近期推送动态。</p>
+              <div class="hero-status-row" id="overviewHeroStatus">
+                <span class="hero-status-item">正在读取网关状态...</span>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button class="btn hero-btn-ghost" id="refreshOverviewBtn" type="button">刷新数据</button>
+              <button class="btn hero-btn-ghost" data-jump-section="agent" type="button">接入 AI Agent</button>
+              <button class="btn btn-primary" data-jump-section="tester" type="button">发送测试消息</button>
+            </div>
+          </div>
+
+          <div class="stats-grid" id="overviewStats"></div>
+
+          <div class="overview-grid">
+            <div class="card overview-left-card">
+              <div class="card-title">
+                <span>最近推送记录</span>
+                <button class="btn btn-sm" id="overviewGoLogsBtn" type="button">查看全部审计</button>
+              </div>
+              <div class="ratio-bar-wrap" id="overviewRatioBox">
+                <div class="ratio-meta">
+                  <span id="overviewRatioLabel">近期投递成功率</span>
+                  <span id="overviewRatioCounts" class="mono">-</span>
+                </div>
+                <div class="ratio-track">
+                  <div id="overviewRatioOk" class="ratio-fill-ok" style="width:0%"></div>
+                  <div id="overviewRatioErr" class="ratio-fill-err" style="width:0%"></div>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>时间</th>
+                      <th>来源</th>
+                      <th>场景 / 内容摘要</th>
+                      <th>状态 / 耗时</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overviewRecentLogsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="overview-right-stack">
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-title">
+                  <span>目标场景分布与活跃来源</span>
+                  <button class="btn btn-sm" data-jump-section="targets" type="button">管理目标</button>
+                </div>
+                <div class="dist-grid" id="overviewSceneDist"></div>
+                <div class="mini-token-list" id="overviewTopTokens"></div>
+              </div>
+
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-title">
+                  <span>常用入口与网关地址</span>
+                </div>
+                <div class="shortcut-list">
+                  <button class="shortcut-item" data-jump-section="agent" type="button">
+                    <div>
+                      <div class="shortcut-title">AI Agent 接入（MCP / OpenAPI）</div>
+                      <div class="shortcut-desc">Gemini OAuth 2.1、Cursor 与自定义连接器配置</div>
+                    </div>
+                    <span class="shortcut-arrow" aria-hidden="true">→</span>
+                  </button>
+                  <button class="shortcut-item" data-jump-section="oauth" type="button">
+                    <div>
+                      <div class="shortcut-title">OAuth 授权与申请记录</div>
+                      <div class="shortcut-desc" id="overviewOAuthShortcutDesc">查看活跃连接、授权审计并按需吊销</div>
+                    </div>
+                    <span class="shortcut-arrow" aria-hidden="true">→</span>
+                  </button>
+                  <button class="shortcut-item" data-jump-section="tokens" type="button">
+                    <div>
+                      <div class="shortcut-title">管理来源授权 Token</div>
+                      <div class="shortcut-desc">分配独立令牌、查看调用频次与随时启停</div>
+                    </div>
+                    <span class="shortcut-arrow" aria-hidden="true">→</span>
+                  </button>
+                </div>
+                <div class="endpoint-list" id="overviewEndpointsList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
 
       <!-- Audit Logs Section -->
       <section id="sec-logs" class="section hidden">
@@ -731,62 +1456,65 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
           <h2 class="page-title">消息发送测试</h2>
         </div>
 
-        <div class="card">
-          <div class="form-grid">
-            <div class="field">
-              <label>选择来源 Token</label>
-              <select id="testTokenSelect" class="select"></select>
+        <div class="split-tester">
+          <div class="card">
+            <div class="card-title">请求参数与消息体</div>
+            <div class="form-grid">
+              <div class="field">
+                <label>选择来源 Token</label>
+                <select id="testTokenSelect" class="select"></select>
+              </div>
+              <div class="field">
+                <label>选择已收集的目标</label>
+                <select id="testTargetPreset" class="select"></select>
+              </div>
+              <div class="field">
+                <label>发送场景 (scene)</label>
+                <select id="testScene" class="select">
+                  <option value="c2c">单聊 (c2c)</option>
+                  <option value="group">群聊 (group)</option>
+                  <option value="channel">频道子频道 (channel)</option>
+                  <option value="dms">频道私信 (dms)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>目标 ID (targetId)</label>
+                <input id="testTargetId" class="input mono" />
+              </div>
+              <div class="field">
+                <label>消息类型 (msgType)</label>
+                <select id="testMsgType" class="select">
+                  <option value="text">纯文本 (text / 0)</option>
+                  <option value="markdown">Markdown (markdown / 2)</option>
+                  <option value="ark">Ark 模板 (ark / 3)</option>
+                  <option value="embed">Embed 卡片 (embed / 4)</option>
+                  <option value="input_notify">输入中状态 (input_notify / 6)</option>
+                  <option value="media">富媒体图片/文件 (media / 7)</option>
+                  <option value="card">图文卡片 (card / 8)</option>
+                </select>
+              </div>
+              <div class="field" style="justify-content:flex-end;">
+                <label class="checkbox-row">
+                  <input id="testDryRun" type="checkbox" checked />
+                  本次开启 DRY_RUN 模拟发送
+                </label>
+              </div>
             </div>
-            <div class="field">
-              <label>选择已收集的目标</label>
-              <select id="testTargetPreset" class="select"></select>
+
+            <div class="field" style="flex:1;">
+              <label>请求消息体 JSON</label>
+              <textarea id="testPayloadJson" class="textarea" style="min-height:175px;"></textarea>
             </div>
-            <div class="field">
-              <label>发送场景 (scene)</label>
-              <select id="testScene" class="select">
-                <option value="c2c">单聊 (c2c)</option>
-                <option value="group">群聊 (group)</option>
-                <option value="channel">频道子频道 (channel)</option>
-                <option value="dms">频道私信 (dms)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>目标 ID (targetId)</label>
-              <input id="testTargetId" class="input mono" />
-            </div>
-            <div class="field">
-              <label>消息类型 (msgType)</label>
-              <select id="testMsgType" class="select">
-                <option value="text">纯文本 (text / 0)</option>
-                <option value="markdown">Markdown (markdown / 2)</option>
-                <option value="ark">Ark 模板 (ark / 3)</option>
-                <option value="embed">Embed 卡片 (embed / 4)</option>
-                <option value="input_notify">输入中状态 (input_notify / 6)</option>
-                <option value="media">富媒体图片/文件 (media / 7)</option>
-                <option value="card">图文卡片 (card / 8)</option>
-              </select>
-            </div>
-            <div class="field" style="justify-content:flex-end;">
-              <label class="checkbox-row">
-                <input id="testDryRun" type="checkbox" checked />
-                本次开启 DRY_RUN 模拟发送
-              </label>
+
+            <div class="btn-row">
+              <button id="sendTestBtn" class="btn btn-primary">立即发送测试</button>
             </div>
           </div>
 
-          <div class="field">
-            <label>请求消息体 JSON</label>
-            <textarea id="testPayloadJson" class="textarea"></textarea>
+          <div class="card">
+            <div class="card-title">实时返回结果</div>
+            <pre id="testResponseBox" class="code-box response-box">点击左侧「立即发送测试」后，此处将展示完整网关响应与 QQ 返回结果</pre>
           </div>
-
-          <div class="btn-row">
-            <button id="sendTestBtn" class="btn btn-primary">立即发送测试</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">返回结果</div>
-          <pre id="testResponseBox" class="code-box"></pre>
         </div>
       </section>
 
@@ -794,11 +1522,12 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       <section id="sec-tokens" class="section hidden">
         <div class="topbar">
           <h2 class="page-title">来源授权 Token</h2>
+          <button class="btn" id="refreshTokensBtn">刷新列表</button>
         </div>
 
-        <div class="card">
-          <div class="card-title">分配新 Token</div>
-          <div class="form-grid">
+        <div class="split-tokens">
+          <div class="card">
+            <div class="card-title">分配新 Token</div>
             <div class="field">
               <label>来源系统名称</label>
               <input id="newTokenName" class="input" />
@@ -807,30 +1536,29 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
               <label>备注说明</label>
               <input id="newTokenRemark" class="input" />
             </div>
+            <button id="createTokenBtn" class="btn btn-primary" style="width:100%;">生成并分配 Token</button>
+            <div id="newlyCreatedTokenBox" class="alert alert-info hidden" style="margin-top:14px;"></div>
           </div>
-          <button id="createTokenBtn" class="btn btn-primary">生成并分配 Token</button>
-          <div id="newlyCreatedTokenBox" class="alert alert-info hidden" style="margin-top:14px;"></div>
-        </div>
 
-        <div class="card">
-          <div class="card-title">
-            <span>已分配 Token 列表</span>
-            <button class="btn btn-sm" id="refreshTokensBtn">刷新</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>来源系统</th>
-                  <th>Token 预览</th>
-                  <th>备注</th>
-                  <th>状态</th>
-                  <th>调用次数 / 最近使用</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody id="tokensTableBody"></tbody>
-            </table>
+          <div class="card">
+            <div class="card-title">
+              <span>已分配 Token 列表</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>来源系统</th>
+                    <th>Token 预览</th>
+                    <th>备注</th>
+                    <th>状态</th>
+                    <th>调用次数 / 最近使用</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="tokensTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -910,94 +1638,99 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       <section id="sec-config" class="section hidden">
         <div class="topbar">
           <h2 class="page-title">系统配置</h2>
-        </div>
-
-        <div class="card">
-          <div class="form-grid">
-            <div class="field">
-              <label>QQ AppID</label>
-              <input id="cfgAppId" class="input mono" />
-            </div>
-            <div class="field">
-              <label>QQ AppSecret <span id="cfgSecretHint" style="font-weight:400;color:var(--text-muted);"></span></label>
-              <input id="cfgAppSecret" class="input mono" type="password" />
-            </div>
-            <div class="field">
-              <label>QQ OpenAPI 基础域名</label>
-              <input id="cfgApiBase" class="input mono" />
-            </div>
-            <div class="field">
-              <label>AccessToken 获取地址</label>
-              <input id="cfgTokenUrl" class="input mono" />
-            </div>
-            <div class="field">
-              <label>审计日志保留天数</label>
-              <input id="cfgRetentionDays" class="input" type="number" min="1" max="365" />
-            </div>
-            <div class="field">
-              <label>绑定成功自动回复文案</label>
-              <input id="cfgAutoReplyMsg" class="input" />
-            </div>
-          </div>
-
-          <div class="intents-section">
-            <div class="intents-header">WebSocket 订阅事件（仅勾选机器人已开通的权限）</div>
-            <div class="intents-grid" id="wsIntentsGrid">
-              <label class="intent-card" data-intent-bit="33554432">
-                <input type="checkbox" class="ws-intent-cb" value="33554432" />
-                <div>
-                  <div class="intent-title">群聊与单聊</div>
-                  <div class="intent-desc">单聊消息、群 @消息、加好友与入群</div>
-                </div>
-              </label>
-              <label class="intent-card" data-intent-bit="1073741824">
-                <input type="checkbox" class="ws-intent-cb" value="1073741824" />
-                <div>
-                  <div class="intent-title">公域频道 @消息</div>
-                  <div class="intent-desc">文字子频道中 @机器人的消息</div>
-                </div>
-              </label>
-              <label class="intent-card" data-intent-bit="4096">
-                <input type="checkbox" class="ws-intent-cb" value="4096" />
-                <div>
-                  <div class="intent-title">频道私信</div>
-                  <div class="intent-desc">QQ 频道内的私信消息</div>
-                </div>
-              </label>
-              <label class="intent-card" data-intent-bit="67108864">
-                <input type="checkbox" class="ws-intent-cb" value="67108864" />
-                <div>
-                  <div class="intent-title">互动按钮回调</div>
-                  <div class="intent-desc">消息内嵌 Keyboard 按钮点击</div>
-                </div>
-              </label>
-              <label class="intent-card" data-intent-bit="512">
-                <input type="checkbox" class="ws-intent-cb" value="512" />
-                <div>
-                  <div class="intent-title">私域频道全量消息</div>
-                  <div class="intent-desc">仅私域机器人支持</div>
-                </div>
-              </label>
-            </div>
-            <div class="intents-footnote">
-              仅 WebSocket 模式生效（当前已选掩码：<strong id="wsIntentsMaskValue">33554432</strong>）；HTTPS Webhook 在 QQ 开放平台后台直接勾选。
-            </div>
-          </div>
-
-          <div class="btn-row" style="margin:12px 0 18px;gap:20px;">
-            <label class="checkbox-row">
-              <input id="cfgDryRun" type="checkbox" />
-              开启全局 DRY_RUN 模拟模式
-            </label>
-            <label class="checkbox-row">
-              <input id="cfgAutoReply" type="checkbox" />
-              开启 /bind 自动回复确认消息
-            </label>
-          </div>
-
           <div class="btn-row">
             <button id="testConfigBtn" class="btn">测试 QQ 凭证连通性</button>
             <button id="saveConfigBtn" class="btn btn-primary">保存配置</button>
+          </div>
+        </div>
+
+        <div class="split-config">
+          <div class="card">
+            <div class="card-title">QQ 机器人凭证与基础策略</div>
+            <div class="form-grid">
+              <div class="field">
+                <label>QQ AppID</label>
+                <input id="cfgAppId" class="input mono" />
+              </div>
+              <div class="field">
+                <label>QQ AppSecret <span id="cfgSecretHint" style="font-weight:400;color:var(--text-muted);"></span></label>
+                <input id="cfgAppSecret" class="input mono" type="password" />
+              </div>
+              <div class="field">
+                <label>QQ OpenAPI 基础域名</label>
+                <input id="cfgApiBase" class="input mono" />
+              </div>
+              <div class="field">
+                <label>AccessToken 获取地址</label>
+                <input id="cfgTokenUrl" class="input mono" />
+              </div>
+              <div class="field">
+                <label>审计日志保留天数</label>
+                <input id="cfgRetentionDays" class="input" type="number" min="1" max="365" />
+              </div>
+              <div class="field">
+                <label>绑定成功自动回复文案</label>
+                <input id="cfgAutoReplyMsg" class="input" />
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-top:8px;padding-top:16px;border-top:1px solid var(--border);gap:22px;">
+              <label class="checkbox-row">
+                <input id="cfgDryRun" type="checkbox" />
+                开启全局 DRY_RUN 模拟模式
+              </label>
+              <label class="checkbox-row">
+                <input id="cfgAutoReply" type="checkbox" />
+                开启 /bind 自动回复确认消息
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">WebSocket 订阅事件</div>
+            <div class="intents-section" style="margin-bottom:0;">
+              <div class="intents-header" style="font-weight:500;color:var(--text-muted);font-size:12.5px;">仅勾选机器人已在 QQ 开放平台开通的权限</div>
+              <div class="intents-grid" id="wsIntentsGrid">
+                <label class="intent-card" data-intent-bit="33554432">
+                  <input type="checkbox" class="ws-intent-cb" value="33554432" />
+                  <div>
+                    <div class="intent-title">群聊与单聊</div>
+                    <div class="intent-desc">单聊消息、群 @消息、加好友与入群</div>
+                  </div>
+                </label>
+                <label class="intent-card" data-intent-bit="1073741824">
+                  <input type="checkbox" class="ws-intent-cb" value="1073741824" />
+                  <div>
+                    <div class="intent-title">公域频道 @消息</div>
+                    <div class="intent-desc">文字子频道中 @机器人的消息</div>
+                  </div>
+                </label>
+                <label class="intent-card" data-intent-bit="4096">
+                  <input type="checkbox" class="ws-intent-cb" value="4096" />
+                  <div>
+                    <div class="intent-title">频道私信</div>
+                    <div class="intent-desc">QQ 频道内的私信消息</div>
+                  </div>
+                </label>
+                <label class="intent-card" data-intent-bit="67108864">
+                  <input type="checkbox" class="ws-intent-cb" value="67108864" />
+                  <div>
+                    <div class="intent-title">互动按钮回调</div>
+                    <div class="intent-desc">消息内嵌 Keyboard 按钮点击</div>
+                  </div>
+                </label>
+                <label class="intent-card" data-intent-bit="512">
+                  <input type="checkbox" class="ws-intent-cb" value="512" />
+                  <div>
+                    <div class="intent-title">私域频道全量消息</div>
+                    <div class="intent-desc">仅私域机器人支持</div>
+                  </div>
+                </label>
+              </div>
+              <div class="intents-footnote">
+                仅 WebSocket 模式生效（当前已选掩码：<strong id="wsIntentsMaskValue">33554432</strong>）；HTTPS Webhook 在 QQ 开放平台后台直接勾选。
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -1047,47 +1780,49 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
 
         <!-- Mode: MCP -->
         <div id="agentPanelMcp">
-          <div class="card">
-            <div class="card-title">
-              <span>MCP Server 地址（Streamable HTTP · JSON-RPC 2.0）</span>
-              <button class="btn btn-sm btn-primary" id="testMcpBtn" type="button">一键测试 MCP 握手</button>
-            </div>
-            <div class="copy-box" style="margin-bottom:14px;">
-              <code id="mcpEndpointUrl"></code>
-              <button class="btn btn-sm" id="copyMcpUrlBtn" type="button">复制地址</button>
+          <div class="split-agent" style="margin-bottom:18px;">
+            <div class="card">
+              <div class="card-title">
+                <span>MCP Server 地址（Streamable HTTP · JSON-RPC 2.0）</span>
+                <button class="btn btn-sm btn-primary" id="testMcpBtn" type="button">一键测试 MCP 握手</button>
+              </div>
+              <div class="copy-box" style="margin-bottom:14px;">
+                <code id="mcpEndpointUrl"></code>
+                <button class="btn btn-sm" id="copyMcpUrlBtn" type="button">复制地址</button>
+              </div>
+
+              <div class="tabs" id="mcpClientTabs">
+                <button class="tab-btn active" data-mcp-client="generic" type="button">通用 mcpServers JSON</button>
+                <button class="tab-btn" data-mcp-client="gemini" type="button">Gemini / 标准 OAuth 2.1</button>
+                <button class="tab-btn" data-mcp-client="cursor" type="button">Cursor / Windsurf</button>
+                <button class="tab-btn" data-mcp-client="claudecode" type="button">Claude Code CLI</button>
+                <button class="tab-btn" data-mcp-client="openai" type="button">OpenAI Agents SDK</button>
+              </div>
+              <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+                <button id="copyMcpConfigBtn" class="btn btn-sm" type="button">复制配置</button>
+              </div>
+              <pre id="mcpConfigCodeBox" class="code-box"></pre>
             </div>
 
-            <div class="tabs" id="mcpClientTabs">
-              <button class="tab-btn active" data-mcp-client="generic" type="button">通用 mcpServers JSON</button>
-              <button class="tab-btn" data-mcp-client="gemini" type="button">Gemini / 标准 OAuth 2.1</button>
-              <button class="tab-btn" data-mcp-client="cursor" type="button">Cursor / Windsurf</button>
-              <button class="tab-btn" data-mcp-client="claudecode" type="button">Claude Code CLI</button>
-              <button class="tab-btn" data-mcp-client="openai" type="button">OpenAI Agents SDK</button>
-            </div>
-            <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
-              <button id="copyMcpConfigBtn" class="btn btn-sm" type="button">复制配置</button>
-            </div>
-            <pre id="mcpConfigCodeBox" class="code-box"></pre>
-          </div>
-
-          <div class="card">
-            <div class="card-title">内置 MCP Tools（4 个标准工具 + 1 个目标资源）</div>
-            <div class="cap-grid">
-              <div class="cap-item">
-                <div class="cap-item-name">list_targets</div>
-                <div class="cap-item-desc">按场景或备注关键字查询已收集的 QQ 单聊/群聊/频道目标</div>
-              </div>
-              <div class="cap-item">
-                <div class="cap-item-name">send_qq_message</div>
-                <div class="cap-item-desc">支持 targetId 或 targetRemark 备注名发送文本/Markdown/富媒体/卡片消息</div>
-              </div>
-              <div class="cap-item">
-                <div class="cap-item-name">upload_qq_media</div>
-                <div class="cap-item-desc">预上传图片/视频/语音/文件至 QQ 开放平台并获取 file_info</div>
-              </div>
-              <div class="cap-item">
-                <div class="cap-item-name">get_recent_send_logs</div>
-                <div class="cap-item-desc">查询当前来源 Token 最近的投递状态与审计记录（租户隔离）</div>
+            <div class="card">
+              <div class="card-title">内置 MCP Tools（4 工具 + 1 资源）</div>
+              <div class="cap-grid">
+                <div class="cap-item">
+                  <div class="cap-item-name">list_targets</div>
+                  <div class="cap-item-desc">按场景或备注关键字查询已收集的 QQ 单聊/群聊/频道目标</div>
+                </div>
+                <div class="cap-item">
+                  <div class="cap-item-name">send_qq_message</div>
+                  <div class="cap-item-desc">支持 targetId 或 targetRemark 备注名发送文本/Markdown/富媒体/卡片消息</div>
+                </div>
+                <div class="cap-item">
+                  <div class="cap-item-name">upload_qq_media</div>
+                  <div class="cap-item-desc">预上传图片/视频/语音/文件至 QQ 开放平台并获取 file_info</div>
+                </div>
+                <div class="cap-item">
+                  <div class="cap-item-name">get_recent_send_logs</div>
+                  <div class="cap-item-desc">查询当前来源 Token 最近的投递状态与审计记录（租户隔离）</div>
+                </div>
               </div>
             </div>
           </div>
@@ -1100,50 +1835,126 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
 
         <!-- Mode: OpenAPI / Custom Connector -->
         <div id="agentPanelOpenApi" class="hidden">
-          <div class="card">
-            <div class="card-title">
-              <span>OpenAPI 3.1 Schema 地址（Custom Connector）</span>
-              <div class="btn-row">
-                <button class="btn btn-sm" id="downloadOpenApiBtn" type="button">下载 openapi.json</button>
-                <button class="btn btn-sm btn-primary" id="testOpenApiBtn" type="button">一键测试连接器</button>
+          <div class="split-agent" style="margin-bottom:18px;">
+            <div class="card">
+              <div class="card-title">
+                <span>OpenAPI 3.1 Schema（Custom Connector）</span>
+                <div class="btn-row">
+                  <button class="btn btn-sm" id="downloadOpenApiBtn" type="button">下载 openapi.json</button>
+                  <button class="btn btn-sm btn-primary" id="testOpenApiBtn" type="button">一键测试连接器</button>
+                </div>
               </div>
-            </div>
-            <div class="copy-box" style="margin-bottom:14px;">
-              <code id="openApiSchemaUrl"></code>
-              <button class="btn btn-sm" id="copyOpenApiUrlBtn" type="button">复制地址</button>
+              <div class="copy-box" style="margin-bottom:14px;">
+                <code id="openApiSchemaUrl"></code>
+                <button class="btn btn-sm" id="copyOpenApiUrlBtn" type="button">复制地址</button>
+              </div>
+              <div class="card-title" style="margin-top:6px;">
+                <span>自定义连接器导入参数</span>
+                <button class="btn btn-sm" id="copyConnectorGuideBtn" type="button">复制配置摘要</button>
+              </div>
+              <pre id="openApiGuideBox" class="code-box"></pre>
             </div>
 
-            <div class="cap-grid">
-              <div class="cap-item">
-                <div class="cap-item-name">GET /api/v1/targets</div>
-                <div class="cap-item-desc">operationId: listTargets · 查找 QQ 接收目标及备注名</div>
-              </div>
-              <div class="cap-item">
-                <div class="cap-item-name">POST /api/v1/messages/send</div>
-                <div class="cap-item-desc">operationId: sendMessage · 支持 targetId / targetRemark 多类型发送</div>
-              </div>
-              <div class="cap-item">
-                <div class="cap-item-name">POST /api/v1/media/upload</div>
-                <div class="cap-item-desc">operationId: uploadMedia · 富媒体预上传返回 file_info</div>
-              </div>
-              <div class="cap-item">
-                <div class="cap-item-name">GET /api/v1/logs</div>
-                <div class="cap-item-desc">operationId: listRecentLogs · 查询本来源最近发送审计结果</div>
+            <div class="card">
+              <div class="card-title">连接器核心 Operations</div>
+              <div class="cap-grid">
+                <div class="cap-item">
+                  <div class="cap-item-name">GET /api/v1/targets</div>
+                  <div class="cap-item-desc">operationId: listTargets · 查找 QQ 接收目标及备注名</div>
+                </div>
+                <div class="cap-item">
+                  <div class="cap-item-name">POST /api/v1/messages/send</div>
+                  <div class="cap-item-desc">operationId: sendMessage · 支持 targetId / targetRemark 多类型发送</div>
+                </div>
+                <div class="cap-item">
+                  <div class="cap-item-name">POST /api/v1/media/upload</div>
+                  <div class="cap-item-desc">operationId: uploadMedia · 富媒体预上传返回 file_info</div>
+                </div>
+                <div class="cap-item">
+                  <div class="cap-item-name">GET /api/v1/logs</div>
+                  <div class="cap-item-desc">operationId: listRecentLogs · 查询本来源最近发送审计结果</div>
+                </div>
               </div>
             </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">
-              <span>自定义连接器导入参数</span>
-              <button class="btn btn-sm" id="copyConnectorGuideBtn" type="button">复制配置摘要</button>
-            </div>
-            <pre id="openApiGuideBox" class="code-box"></pre>
           </div>
 
           <div class="card hidden" id="openApiTestResultCard">
             <div class="card-title">OpenAPI 连接器实时测试结果</div>
             <pre id="openApiTestResultBox" class="code-box"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- OAuth Records & Active Grants Section -->
+      <section id="sec-oauth" class="section hidden">
+        <div class="topbar">
+          <h2 class="page-title">OAuth 授权与申请记录</h2>
+          <button class="btn" id="refreshOAuthBtn" type="button">刷新记录</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>已授权的活跃 OAuth 连接</span>
+            <span id="oauthGrantsCount" style="font-size:12px;color:var(--text-muted);font-weight:500;"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>客户端名称 / Client ID</th>
+                  <th>绑定来源 Token</th>
+                  <th>权限范围</th>
+                  <th>最近活动 / 令牌到期</th>
+                  <th>来源 IP</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="oauthGrantsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>OAuth 申请与操作审计日志</span>
+            <span id="oauthLogsCount" style="font-size:12px;color:var(--text-muted);font-weight:500;"></span>
+          </div>
+          <div class="filter-bar">
+            <select id="oauthFilterEvent" class="select">
+              <option value="">全部事件类型</option>
+              <option value="register">客户端动态注册</option>
+              <option value="authorize_view">打开授权页</option>
+              <option value="authorize_approve">同意授权</option>
+              <option value="authorize_deny">拒绝授权</option>
+              <option value="token_exchange">换取令牌</option>
+              <option value="token_refresh">刷新令牌</option>
+              <option value="revoke">吊销连接</option>
+            </select>
+            <select id="oauthFilterStatus" class="select">
+              <option value="">全部状态</option>
+              <option value="success">成功</option>
+              <option value="denied">已拒绝</option>
+              <option value="failed">失败</option>
+            </select>
+            <input id="oauthFilterKeyword" class="input" placeholder="客户端名 / Client ID / 来源 / IP / 详情" />
+            <button class="btn btn-primary" id="oauthFilterApplyBtn" type="button">筛选</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>事件</th>
+                  <th>客户端</th>
+                  <th>绑定来源</th>
+                  <th>来源 IP</th>
+                  <th>状态</th>
+                  <th>详情 / 原因</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="oauthLogsTableBody"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -1154,8 +1965,9 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
           <h2 class="page-title">接口对接文档</h2>
         </div>
 
-        <div class="card">
-          <div class="form-grid">
+        <div class="split-docs">
+          <div class="card">
+            <div class="card-title">示例参数配置</div>
             <div class="field">
               <label>代入来源 Token</label>
               <select id="docTokenSelect" class="select"></select>
@@ -1173,22 +1985,33 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
                 <option value="embed">Embed 卡片 (embed)</option>
               </select>
             </div>
+
+            <div class="api-ref-list">
+              <div style="font-size:12.5px;font-weight:600;color:var(--text-secondary);">对外业务接口速查</div>
+              <div class="api-ref-item"><span class="badge badge-info">POST</span><span class="api-ref-path">/api/v1/messages/send</span></div>
+              <div class="api-ref-item"><span class="badge badge-info">POST</span><span class="api-ref-path">/api/v1/media/upload</span></div>
+              <div class="api-ref-item"><span class="badge badge-success">GET</span><span class="api-ref-path">/api/v1/targets</span></div>
+              <div class="api-ref-item"><span class="badge badge-success">GET</span><span class="api-ref-path">/api/v1/logs</span></div>
+            </div>
           </div>
 
-          <div class="tabs" id="docLangTabs">
-            <button class="tab-btn active" data-lang="curl">cURL</button>
-            <button class="tab-btn" data-lang="node">Node.js</button>
-            <button class="tab-btn" data-lang="python">Python</button>
-            <button class="tab-btn" data-lang="go">Go</button>
+          <div class="card">
+            <div class="card-title">
+              <span>多语言调用示例</span>
+              <button id="copyDocCodeBtn" class="btn btn-sm btn-primary">复制代码</button>
+            </div>
+            <div class="tabs" id="docLangTabs">
+              <button class="tab-btn active" data-lang="curl">cURL</button>
+              <button class="tab-btn" data-lang="node">Node.js</button>
+              <button class="tab-btn" data-lang="python">Python</button>
+              <button class="tab-btn" data-lang="go">Go</button>
+            </div>
+            <pre id="docCodeBox" class="code-box"></pre>
           </div>
-
-          <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
-            <button id="copyDocCodeBtn" class="btn btn-sm">复制代码</button>
-          </div>
-          <pre id="docCodeBox" class="code-box"></pre>
         </div>
       </section>
-    </main>
+      </main>
+    </div>
   </div>
 
   <!-- Detail Modal -->
@@ -1248,7 +2071,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       } catch {}
     }
 
-    const VALID_SECTIONS = ['overview', 'logs', 'tester', 'tokens', 'targets', 'config', 'agent', 'docs'];
+    const VALID_SECTIONS = ['overview', 'logs', 'tester', 'tokens', 'targets', 'config', 'agent', 'oauth', 'docs'];
     const initialSection = (() => {
       try {
         const saved = localStorage.getItem(SECTION_STORAGE_KEY);
@@ -1289,7 +2112,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       localStorage.setItem(THEME_STORAGE_KEY, state.theme);
       const btn = $('themeToggleBtn');
       if (btn) {
-        btn.textContent = state.theme === 'dark' ? '切换浅色主题' : '切换深色主题';
+        btn.textContent = state.theme === 'dark' ? '浅色主题' : '深色主题';
       }
     }
     applyTheme(state.theme);
@@ -1377,6 +2200,18 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       }
     }
 
+    const SECTION_TITLES = {
+      overview: '系统总览',
+      logs: '发送审计日志',
+      tester: '消息发送测试',
+      agent: 'AI Agent 接入',
+      oauth: 'OAuth 授权与申请记录',
+      tokens: '来源授权 Token',
+      targets: '目标 OpenID 管理',
+      config: '系统与机器人配置',
+      docs: '接口对接文档',
+    };
+
     function switchSection(name) {
       const target = VALID_SECTIONS.includes(name) ? name : 'overview';
       state.section = target;
@@ -1387,6 +2222,8 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       document.querySelectorAll('.section').forEach((sec) => {
         sec.classList.toggle('hidden', sec.id !== 'sec-' + target);
       });
+      const crumb = $('breadcrumbCurrent');
+      if (crumb) crumb.textContent = SECTION_TITLES[target] || '系统总览';
       if (target === 'overview') loadOverview();
       if (target === 'logs') loadLogs();
       if (target === 'tokens') loadTokens();
@@ -1394,11 +2231,16 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       if (target === 'config') loadConfig();
       if (target === 'tester') loadTesterDeps();
       if (target === 'agent') loadAgentDeps();
+      if (target === 'oauth') loadOAuthData();
       if (target === 'docs') loadDocsDeps();
     }
 
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchSection(btn.dataset.section));
+    });
+    $('overviewGoLogsBtn').addEventListener('click', () => switchSection('logs'));
+    document.querySelectorAll('[data-jump-section]').forEach((btn) => {
+      btn.addEventListener('click', () => switchSection(btn.getAttribute('data-jump-section')));
     });
     $('logoutBtn').addEventListener('click', () => logout(true));
 
@@ -1455,45 +2297,172 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       }
     });
 
+    // Shared Log Detail Modal
+    async function openLogDetail(logKey) {
+      try {
+        const { item } = await api('/api/admin/logs/' + encodeURIComponent(logKey));
+        openModal(
+          '审计日志详情 · ' + item.sourceName,
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px;font-size:13px;">' +
+            '<div><strong>Log ID:</strong> <span class="mono">' + escapeHtml(item.logId) + '</span></div>' +
+            '<div><strong>时间:</strong> ' + escapeHtml(formatTime(item.timestamp)) + '</div>' +
+            '<div><strong>来源 IP:</strong> <span class="mono">' + escapeHtml(item.ip) + '</span></div>' +
+            '<div><strong>目标:</strong> <span class="mono">' + escapeHtml(item.scene + ':' + item.targetId) + '</span></div>' +
+            '<div><strong>QQ Endpoint:</strong> <span class="mono">' + escapeHtml(item.qqEndpoint) + '</span></div>' +
+            '<div><strong>耗时:</strong> ' + item.durationMs + 'ms</div>' +
+          '</div>' +
+          (item.error ? '<div class="alert alert-danger"><strong>错误信息：</strong>' + escapeHtml(item.error) + '</div>' : '') +
+          '<div class="field"><label>业务请求体 (Request Payload)</label><pre class="code-box">' + escapeHtml(JSON.stringify(item.requestPayload, null, 2)) + '</pre></div>' +
+          '<div class="field"><label>发往 QQ 请求体 (QQ Payload)</label><pre class="code-box">' + escapeHtml(JSON.stringify(item.qqPayload, null, 2)) + '</pre></div>' +
+          '<div class="field"><label>QQ 原始响应 (QQ Response)</label><pre class="code-box">' + escapeHtml(JSON.stringify(item.qqResponse, null, 2)) + '</pre></div>'
+        );
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
     // Overview
     async function loadOverview() {
       try {
-        const { stats } = await api('/api/admin/overview');
+        const { stats, recentLogs = [], sceneBreakdown = {}, topTokens = [] } = await api('/api/admin/overview');
+
+        $('overviewHeroStatus').innerHTML = [
+          'QQ 凭证：<strong>' + (stats.qqConfigured ? '已就绪' : '未配置') + '</strong>',
+          '投递模式：<strong>' + (stats.dryRun ? 'DRY_RUN 模拟' : '真实投递') + '</strong>',
+          'WebSocket 桥接：<strong>' + (stats.wsOnline ? '在线' : '离线') + '</strong>',
+          'MCP OAuth 2.1：<strong>已启用</strong>',
+        ]
+          .map((html) => '<span class="hero-status-item">' + html + '</span>')
+          .join('');
+
+        const recentTotal = (stats.recentSuccess || 0) + (stats.recentFailed || 0);
+        const successRate = recentTotal > 0 ? Math.round((stats.recentSuccess / recentTotal) * 100) : 100;
+
         $('overviewStats').innerHTML = [
           {
-            label: 'QQ 凭证状态',
-            value: stats.qqConfigured ? '已配置' : '未配置',
-            hint: stats.dryRun ? '当前处于 DRY_RUN 模拟模式' : '真实投递模式',
-            color: stats.qqConfigured ? 'var(--success)' : 'var(--warn)',
+            label: '审计日志总数',
+            value: String(stats.totalLogs),
+            hint: recentTotal > 0 ? '近期成功率 ' + successRate + '% · 失败 ' + stats.recentFailed : '暂无近期投递记录',
+            accent: 'linear-gradient(90deg, #6366f1, #3b82f6)',
+            iconBg: 'var(--primary-soft)',
+            iconColor: 'var(--primary-ink)',
+            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
           },
           {
             label: '来源授权 Token',
             value: stats.activeTokens + ' / ' + stats.totalTokens,
-            hint: '启用中 / 总数',
+            hint: '启用中 / 累计分配',
+            accent: 'linear-gradient(90deg, #0ea5e9, #06b6d4)',
+            iconBg: 'var(--accent-sky-soft)',
+            iconColor: 'var(--accent-sky)',
+            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>',
+          },
+          {
+            label: '活跃 OAuth 连接',
+            value: String(stats.activeOAuthGrants ?? 0),
+            hint: 'MCP OAuth 2.1 有效授权会话',
+            accent: 'linear-gradient(90deg, #8b5cf6, #a855f7)',
+            iconBg: 'var(--accent-violet-soft)',
+            iconColor: 'var(--accent-violet)',
+            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>',
           },
           {
             label: '已收集目标 OpenID',
             value: String(stats.totalTargets),
-            hint: '单聊 / 群聊 / 频道目标',
-          },
-          {
-            label: '审计日志总数',
-            value: String(stats.totalLogs),
-            hint: '近期成功 ' + stats.recentSuccess + ' · 失败 ' + stats.recentFailed,
-          },
-          {
-            label: 'WebSocket 桥接器',
-            value: stats.wsOnline ? '在线' : '离线',
-            hint: stats.wsBotUsername ? 'Bot: ' + stats.wsBotUsername : '线上建议使用 HTTPS Webhook',
-            color: stats.wsOnline ? 'var(--success)' : 'var(--text-muted)',
+            hint: '单聊 / 群聊 / 频道接收目标',
+            accent: 'linear-gradient(90deg, #10b981, #14b8a6)',
+            iconBg: 'var(--success-soft)',
+            iconColor: 'var(--success)',
+            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
           },
         ]
           .map(
             (item) =>
-              '<div class="stat-card">' +
+              '<div class="stat-card" style="--stat-accent:' + item.accent + ';--stat-icon-bg:' + item.iconBg + ';--stat-icon-color:' + item.iconColor + ';">' +
+              '<div class="stat-card-top">' +
               '<div class="stat-label">' + escapeHtml(item.label) + '</div>' +
-              '<div class="stat-value" style="' + (item.color ? 'color:' + item.color : '') + '">' + escapeHtml(item.value) + '</div>' +
+              '<div class="stat-icon" aria-hidden="true">' + item.icon + '</div>' +
+              '</div>' +
+              '<div class="stat-value">' + escapeHtml(item.value) + '</div>' +
               '<div class="stat-hint">' + escapeHtml(item.hint) + '</div>' +
+              '</div>'
+          )
+          .join('');
+
+        $('overviewRatioLabel').textContent = recentTotal > 0 ? '近 50 条投递成功率 ' + successRate + '%' : '近期投递分布';
+        $('overviewRatioCounts').textContent = '成功 ' + (stats.recentSuccess || 0) + ' · 失败 ' + (stats.recentFailed || 0);
+        $('overviewRatioOk').style.width = recentTotal > 0 ? Math.round((stats.recentSuccess / recentTotal) * 100) + '%' : '0%';
+        $('overviewRatioErr').style.width = recentTotal > 0 ? Math.round((stats.recentFailed / recentTotal) * 100) + '%' : '0%';
+
+        const sceneItems = [
+          { key: 'c2c', label: '单聊 (c2c)' },
+          { key: 'group', label: '群聊 (group)' },
+          { key: 'channel', label: '频道 (channel)' },
+          { key: 'dms', label: '私信 (dms)' },
+        ];
+        const totalTargets = Math.max(1, stats.totalTargets || 0);
+        $('overviewSceneDist').innerHTML = sceneItems
+          .map((s) => {
+            const count = Number(sceneBreakdown[s.key] || 0);
+            const pct = stats.totalTargets > 0 ? Math.max(count > 0 ? 8 : 0, Math.round((count / totalTargets) * 100)) : 0;
+            return (
+              '<div class="dist-item">' +
+              '<div class="dist-head"><span class="dist-name">' + escapeHtml(s.label) + '</span><span class="dist-val">' + count + '</span></div>' +
+              '<div class="dist-bar"><span style="width:' + pct + '%"></span></div>' +
+              '</div>'
+            );
+          })
+          .join('');
+
+        $('overviewTopTokens').innerHTML = topTokens.length
+          ? '<div style="font-size:12px;color:var(--text-muted);font-weight:600;">高频来源 Token</div>' +
+            topTokens
+              .map(
+                (t) =>
+                  '<div class="mini-token-row">' +
+                  '<span class="mini-token-name">' + escapeHtml(t.name) + (t.enabled ? '' : '（已禁用）') + '</span>' +
+                  '<span class="mini-token-count">' + (t.usageCount || 0) + ' 次调用</span>' +
+                  '</div>'
+              )
+              .join('')
+          : '<div style="font-size:12px;color:var(--text-muted);">暂未分配来源 Token，点击下方入口即可快速创建</div>';
+
+        $('overviewOAuthShortcutDesc').textContent =
+          '当前 ' + (stats.activeOAuthGrants ?? 0) + ' 个活跃连接 · 查看注册/授权审计与吊销';
+
+        const recentBody = $('overviewRecentLogsBody');
+        recentBody.innerHTML = recentLogs.length
+          ? recentLogs
+              .map(
+                (item) =>
+                  '<tr style="cursor:pointer;" data-overview-log="' + escapeHtml(item.logKey) + '">' +
+                  '<td class="mono" style="white-space:nowrap;color:var(--text-muted);">' + escapeHtml(formatTime(item.timestamp)) + '</td>' +
+                  '<td style="font-weight:600;white-space:nowrap;">' + escapeHtml(item.sourceName) + '</td>' +
+                  '<td><div class="truncate" style="max-width:300px;" title="' + escapeHtml(item.summary) + '">' + escapeHtml(item.summary) + '</div>' +
+                  '<div style="font-size:11.5px;color:var(--text-muted);">' + escapeHtml(item.scene) + ' · ' + escapeHtml(item.msgType) + '</div></td>' +
+                  '<td style="white-space:nowrap;"><span class="badge ' + (item.status === 'success' ? 'badge-success' : 'badge-danger') + '">' +
+                  (item.status === 'success' ? '成功' : '失败') + (item.dryRun ? ' · 模拟' : '') + '</span> ' +
+                  '<span class="mono" style="color:var(--text-muted);font-size:11.5px;">' + (item.durationMs || 0) + 'ms</span></td>' +
+                  '</tr>'
+              )
+              .join('')
+          : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:42px 16px;">暂无推送记录，点击上方「发送测试消息」即可体验</td></tr>';
+
+        const origin = window.location.origin;
+        const endpoints = [
+          { label: 'MCP Streamable HTTP（支持 OAuth 2.1）', url: origin + '/mcp' },
+          { label: 'OpenAPI 3.1 自定义连接器', url: origin + '/openapi.json' },
+          { label: '统一消息发送 REST 接口', url: origin + '/api/v1/messages/send' },
+        ];
+        $('overviewEndpointsList').innerHTML = endpoints
+          .map(
+            (ep) =>
+              '<div class="endpoint-row">' +
+              '<div class="endpoint-meta">' +
+              '<div class="endpoint-label">' + escapeHtml(ep.label) + '</div>' +
+              '<div class="endpoint-path" title="' + escapeHtml(ep.url) + '">' + escapeHtml(ep.url) + '</div>' +
+              '</div>' +
+              '<button class="btn btn-sm" data-copy-url="' + escapeHtml(ep.url) + '" type="button">复制</button>' +
               '</div>'
           )
           .join('');
@@ -1502,6 +2471,16 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       }
     }
     $('refreshOverviewBtn').addEventListener('click', loadOverview);
+    $('overviewRecentLogsBody').addEventListener('click', (e) => {
+      const tr = e.target.closest('[data-overview-log]');
+      if (!tr) return;
+      openLogDetail(tr.getAttribute('data-overview-log'));
+    });
+    $('overviewEndpointsList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-copy-url]');
+      if (!btn) return;
+      copyText(btn.getAttribute('data-copy-url'));
+    });
 
     // Logs
     async function loadLogs(page = state.logsPage) {
@@ -1566,26 +2545,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       const viewKey = e.target.getAttribute('data-log-view');
       const delKey = e.target.getAttribute('data-log-del');
       if (viewKey) {
-        try {
-          const { item } = await api('/api/admin/logs/' + encodeURIComponent(viewKey));
-          openModal(
-            '审计日志详情 · ' + item.sourceName,
-            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px;font-size:13px;">' +
-              '<div><strong>Log ID:</strong> <span class="mono">' + escapeHtml(item.logId) + '</span></div>' +
-              '<div><strong>时间:</strong> ' + escapeHtml(formatTime(item.timestamp)) + '</div>' +
-              '<div><strong>来源 IP:</strong> <span class="mono">' + escapeHtml(item.ip) + '</span></div>' +
-              '<div><strong>目标:</strong> <span class="mono">' + escapeHtml(item.scene + ':' + item.targetId) + '</span></div>' +
-              '<div><strong>QQ Endpoint:</strong> <span class="mono">' + escapeHtml(item.qqEndpoint) + '</span></div>' +
-              '<div><strong>耗时:</strong> ' + item.durationMs + 'ms</div>' +
-            '</div>' +
-            (item.error ? '<div class="alert alert-danger"><strong>错误信息：</strong>' + escapeHtml(item.error) + '</div>' : '') +
-            '<div class="field"><label>业务请求体 (Request Payload)</label><pre class="code-box">' + escapeHtml(JSON.stringify(item.requestPayload, null, 2)) + '</pre></div>' +
-            '<div class="field"><label>发往 QQ 请求体 (QQ Payload)</label><pre class="code-box">' + escapeHtml(JSON.stringify(item.qqPayload, null, 2)) + '</pre></div>' +
-            '<div class="field"><label>QQ 原始响应 (QQ Response)</label><pre class="code-box">' + escapeHtml(JSON.stringify(item.qqResponse, null, 2)) + '</pre></div>'
-          );
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
+        openLogDetail(viewKey);
       } else if (delKey) {
         try {
           await api('/api/admin/logs/' + encodeURIComponent(delKey), { method: 'DELETE' });
@@ -2360,6 +3320,174 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
         } else {
           showToast(targetsData.error || '连接器测试返回异常', 'error');
         }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    // OAuth 2.1 Active Grants & Application Audit Logs
+    const OAUTH_EVENT_LABELS = {
+      register: '动态注册',
+      authorize_view: '打开授权页',
+      authorize_approve: '同意授权',
+      authorize_deny: '拒绝授权',
+      token_exchange: '换取令牌',
+      token_refresh: '刷新令牌',
+      revoke: '吊销连接',
+    };
+
+    function renderOAuthStatusBadge(status) {
+      if (status === 'success') return '<span class="badge badge-ok">成功</span>';
+      if (status === 'denied') return '<span class="badge badge-warn">已拒绝</span>';
+      return '<span class="badge badge-err">失败</span>';
+    }
+
+    async function loadOAuthData() {
+      const eventVal = $('oauthFilterEvent').value;
+      const statusVal = $('oauthFilterStatus').value;
+      const keywordVal = $('oauthFilterKeyword').value.trim();
+      const qs = new URLSearchParams({ limit: '80' });
+      if (eventVal) qs.set('event', eventVal);
+      if (statusVal) qs.set('status', statusVal);
+      if (keywordVal) qs.set('keyword', keywordVal);
+
+      try {
+        const [grantsRes, logsRes] = await Promise.all([
+          api('/api/admin/oauth/grants'),
+          api('/api/admin/oauth/logs?' + qs.toString()),
+        ]);
+
+        const grants = grantsRes.items || [];
+        $('oauthGrantsCount').textContent = '共 ' + grants.length + ' 个活跃连接';
+        $('oauthGrantsTableBody').innerHTML = grants.length
+          ? grants
+              .map(
+                (g) =>
+                  '<tr>' +
+                  '<td><div style="font-weight:600;">' +
+                  escapeHtml(g.clientName) +
+                  '</div><div class="mono" style="font-size:11.5px;color:var(--text-muted);">' +
+                  escapeHtml(g.clientId) +
+                  '</div></td>' +
+                  '<td><div>' +
+                  escapeHtml(g.sourceTokenName) +
+                  '</div>' +
+                  (g.sourceTokenEnabled
+                    ? '<span class="badge badge-ok">启用中</span>'
+                    : '<span class="badge badge-err">来源已禁用</span>') +
+                  '</td>' +
+                  '<td class="mono" style="font-size:12px;">' +
+                  escapeHtml(g.scope || '-') +
+                  '</td>' +
+                  '<td style="font-size:12px;"><div>更新：' +
+                  escapeHtml(formatTime(g.updatedAt)) +
+                  '</div><div style="color:var(--text-muted);">刷新到期：' +
+                  escapeHtml(formatTime(g.refreshExpiresAt)) +
+                  '</div></td>' +
+                  '<td class="mono" style="font-size:12px;">' +
+                  escapeHtml(g.ip || '-') +
+                  '</td>' +
+                  '<td><button class="btn btn-sm btn-danger" data-revoke-grant="' +
+                  escapeHtml(g.grantId) +
+                  '" type="button">吊销连接</button></td>' +
+                  '</tr>'
+              )
+              .join('')
+          : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">暂无活跃的 OAuth 授权连接</td></tr>';
+
+        const logs = logsRes.items || [];
+        $('oauthLogsCount').textContent = '共 ' + (logsRes.total ?? logs.length) + ' 条记录';
+        $('oauthLogsTableBody').innerHTML = logs.length
+          ? logs
+              .map(
+                (l) =>
+                  '<tr>' +
+                  '<td style="font-size:12px;white-space:nowrap;">' +
+                  escapeHtml(formatTime(l.timestamp)) +
+                  '</td>' +
+                  '<td><span class="badge badge-info">' +
+                  escapeHtml(OAUTH_EVENT_LABELS[l.event] || l.event) +
+                  '</span></td>' +
+                  '<td><div style="font-weight:500;">' +
+                  escapeHtml(l.clientName || '-') +
+                  '</div>' +
+                  (l.clientId
+                    ? '<div class="mono" style="font-size:11.5px;color:var(--text-muted);">' +
+                      escapeHtml(l.clientId) +
+                      '</div>'
+                    : '') +
+                  '</td>' +
+                  '<td style="font-size:12.5px;">' +
+                  escapeHtml(l.sourceTokenName || '-') +
+                  '</td>' +
+                  '<td class="mono" style="font-size:12px;">' +
+                  escapeHtml(l.ip || '-') +
+                  '</td>' +
+                  '<td>' +
+                  renderOAuthStatusBadge(l.status) +
+                  '</td>' +
+                  '<td style="font-size:12.5px;max-width:300px;word-break:break-word;">' +
+                  escapeHtml(l.error || l.detail || '-') +
+                  (l.redirectUri
+                    ? '<div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">' +
+                      escapeHtml(l.redirectUri) +
+                      '</div>'
+                    : '') +
+                  '</td>' +
+                  '<td><button class="btn btn-sm" data-del-oauth-log="' +
+                  escapeHtml(l.key) +
+                  '" type="button">删除</button></td>' +
+                  '</tr>'
+              )
+              .join('')
+          : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">暂无 OAuth 申请记录</td></tr>';
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    $('refreshOAuthBtn').addEventListener('click', loadOAuthData);
+    $('oauthFilterApplyBtn').addEventListener('click', loadOAuthData);
+    $('oauthFilterEvent').addEventListener('change', loadOAuthData);
+    $('oauthFilterStatus').addEventListener('change', loadOAuthData);
+    $('oauthFilterKeyword').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadOAuthData();
+    });
+
+    $('oauthGrantsTableBody').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-revoke-grant]');
+      if (!btn) return;
+      const grantId = btn.getAttribute('data-revoke-grant');
+      if (!grantId) return;
+      if (btn.dataset.confirmed !== '1') {
+        btn.dataset.confirmed = '1';
+        btn.textContent = '再次点击确认吊销';
+        setTimeout(() => {
+          if (btn.isConnected && btn.dataset.confirmed === '1') {
+            btn.dataset.confirmed = '0';
+            btn.textContent = '吊销连接';
+          }
+        }, 4000);
+        return;
+      }
+      try {
+        await api('/api/admin/oauth/grants/' + encodeURIComponent(grantId), { method: 'DELETE' });
+        showToast('已吊销该 OAuth 连接', 'success');
+        loadOAuthData();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    $('oauthLogsTableBody').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-del-oauth-log]');
+      if (!btn) return;
+      const key = btn.getAttribute('data-del-oauth-log');
+      if (!key) return;
+      try {
+        await api('/api/admin/oauth/logs/' + encodeURIComponent(key), { method: 'DELETE' });
+        showToast('已删除该条记录', 'success');
+        loadOAuthData();
       } catch (err) {
         showToast(err.message, 'error');
       }
