@@ -312,14 +312,18 @@ resp, err := http.DefaultClient.Do(req)
 | `GET` / `POST` | `/api/admin/tokens` | 查询 / 分配来源授权 Token |
 | `GET` / `PATCH` / `DELETE` | `/api/admin/tokens/:id` | 查看完整 Token / 启停与修改 / 删除 |
 | `GET` | `/api/admin/logs` | 分页与多条件筛选审计日志（`sourceName`/`ip`/`scene`/`status`/`keyword`） |
-| `GET` / `DELETE` | `/api/admin/logs/:key` | 查看完整日志详情 / 删除日志 |
+| `GET` / `DELETE` | `/api/admin/logs/:key` | 查看完整日志详情 / 删除单条日志 |
+| `POST` | `/api/admin/logs/batch-delete` | 批量删除选中的发送审计日志（请求体 `{ "keys": [...] }`） |
+| `POST` | `/api/admin/logs/clear` | 按筛选条件或全量清空发送审计日志 |
 | `GET` | `/api/admin/targets` | 列出 Webhook / WebSocket 自动收集的目标 OpenID |
 | `PATCH` / `DELETE` | `/api/admin/targets/:key` | 修改目标备注 / 删除目标 |
 | `GET` | `/api/admin/ws/info` | 获取 WebSocket Gateway URL、AccessToken 与 `intents` |
 | `POST` | `/api/admin/ws/heartbeat` | 上报 WebSocket 桥接器在线心跳状态 |
 | `POST` | `/api/admin/ws/event` | 接收 WebSocket 转发的 QQ Dispatch 事件 |
 | `GET` / `DELETE` | `/api/admin/oauth/grants` / `:grantId` | 查看活跃 OAuth 授权连接 / 吊销单个连接 |
-| `GET` / `DELETE` | `/api/admin/oauth/logs` / `:key` | 筛选 OAuth 注册、授权与换取令牌审计记录 / 删除记录 |
+| `GET` / `DELETE` | `/api/admin/oauth/logs` / `:key` | 筛选 OAuth 注册、授权与换取令牌审计记录 / 删除单条记录 |
+| `POST` | `/api/admin/oauth/logs/batch-delete` | 批量删除选中的 OAuth 审计记录（请求体 `{ "keys": [...] }`） |
+| `POST` | `/api/admin/oauth/logs/clear` | 按筛选条件或全量清空 OAuth 审计记录 |
 
 ---
 

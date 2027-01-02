@@ -114,8 +114,100 @@ export async function getAuditLog(
 }
 
 export async function deleteAuditLog(kv: KVNamespaceLike, key: string): Promise<boolean> {
+  if (!key.startsWith(LOG_PREFIX)) return false;
   const existing = await kv.get(key);
   if (!existing) return false;
   await kv.delete(key);
   return true;
+}
+
+export async function deleteAuditLogsBatch(
+  kv: KVNamespaceLike,
+  keys: string[]
+): Promise<number> {
+  const validKeys = Array.from(
+    new Set(keys.filter((k) => typeof k === 'string' && k.startsWith(LOG_PREFIX)))
+  );
+  if (validKeys.length === 0) return 0;
+
+  let deleted = 0;
+  const chunkSize = 25;
+  for (let i = 0; i < validKeys.length; i += chunkSize) {
+    const chunk = validKeys.slice(i, i + chunkSize);
+    await Promise.all(
+      chunk.map(async (k) => {
+        await kv.delete(k);
+        deleted += 1;
+      })
+    );
+  }
+  return deleted;
+}
+
+export async function clearAuditLogs(
+  kv: KVNamespaceLike,
+  params: Omit<LogQueryParams, 'page' | 'pageSize'> = {}
+): Promise<number> {
+  const hasFilter = Boolean(
+    params.sourceId?.trim() ||
+      params.sourceName?.trim() ||
+      params.ip?.trim() ||
+      params.scene?.trim() ||
+      params.status?.trim() ||
+      params.keyword?.trim()
+  );
+
+  const keys: string[] = [];
+  let cursor: string | undefined;
+  let pagesFetched = 0;
+  do {
+    const listed = await kv.list({ prefix: LOG_PREFIX, limit: 500, cursor });
+    for (const k of listed.keys) {
+      keys.push(k.name);
+    }
+    cursor = listed.list_complete ? undefined : listed.cursor;
+    pagesFetched += 1;
+  } while (cursor && pagesFetched < 10);
+
+  if (!hasFilter) {
+    return deleteAuditLogsBatch(kv, keys);
+  }
+
+  const records = (
+    await Promise.all(keys.map((k) => kv.get<AuditLogRecord>(k, 'json')))
+  ).filter((item): item is AuditLogRecord => Boolean(item));
+
+  const sourceIdFilter = params.sourceId?.trim();
+  const sourceFilter = params.sourceName?.trim().toLowerCase();
+  const ipFilter = params.ip?.trim().toLowerCase();
+  const sceneFilter = params.scene?.trim().toLowerCase();
+  const statusFilter = params.status?.trim().toLowerCase();
+  const keywordFilter = params.keyword?.trim().toLowerCase();
+
+  const matchingKeys = records
+    .filter((item) => {
+      if (sourceIdFilter && item.sourceId !== sourceIdFilter) return false;
+      if (sourceFilter && !(item.sourceName || '').toLowerCase().includes(sourceFilter)) return false;
+      if (ipFilter && !(item.ip || '').toLowerCase().includes(ipFilter)) return false;
+      if (sceneFilter && (item.scene || '').toLowerCase() !== sceneFilter) return false;
+      if (statusFilter && (item.status || '').toLowerCase() !== statusFilter) return false;
+      if (keywordFilter) {
+        const haystack = [
+          item.logId,
+          item.sourceName,
+          item.targetId,
+          item.ip,
+          item.summary,
+          item.error ?? '',
+          JSON.stringify(item.requestPayload ?? {}),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(keywordFilter)) return false;
+      }
+      return true;
+    })
+    .map((item) => item.logKey);
+
+  return deleteAuditLogsBatch(kv, matchingKeys);
 }

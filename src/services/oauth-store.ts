@@ -554,6 +554,86 @@ export async function deleteOAuthAuditLog(kv: KVNamespaceLike, key: string): Pro
   return true;
 }
 
+export async function deleteOAuthAuditLogsBatch(
+  kv: KVNamespaceLike,
+  keys: string[]
+): Promise<number> {
+  const validKeys = Array.from(
+    new Set(keys.filter((k) => typeof k === 'string' && k.startsWith(OAUTH_LOG_PREFIX)))
+  );
+  if (validKeys.length === 0) return 0;
+
+  let deleted = 0;
+  const chunkSize = 25;
+  for (let i = 0; i < validKeys.length; i += chunkSize) {
+    const chunk = validKeys.slice(i, i + chunkSize);
+    await Promise.all(
+      chunk.map(async (k) => {
+        await kv.delete(k);
+        deleted += 1;
+      })
+    );
+  }
+  return deleted;
+}
+
+export async function clearOAuthAuditLogs(
+  kv: KVNamespaceLike,
+  params: { event?: string; status?: string; keyword?: string } = {}
+): Promise<number> {
+  const hasFilter = Boolean(
+    params.event?.trim() || params.status?.trim() || params.keyword?.trim()
+  );
+
+  const keys: string[] = [];
+  let cursor: string | undefined;
+  let pagesFetched = 0;
+  do {
+    const listed = await kv.list({ prefix: OAUTH_LOG_PREFIX, limit: 500, cursor });
+    for (const k of listed.keys) {
+      keys.push(k.name);
+    }
+    cursor = listed.list_complete ? undefined : listed.cursor;
+    pagesFetched += 1;
+  } while (cursor && pagesFetched < 10);
+
+  if (!hasFilter) {
+    return deleteOAuthAuditLogsBatch(kv, keys);
+  }
+
+  const records = (
+    await Promise.all(keys.map((k) => kv.get<OAuthAuditLogRecord>(k, 'json')))
+  ).filter((r): r is OAuthAuditLogRecord => Boolean(r));
+
+  const eventFilter = params.event?.trim().toLowerCase();
+  const statusFilter = params.status?.trim().toLowerCase();
+  const keywordFilter = params.keyword?.trim().toLowerCase();
+
+  const matchingKeys = records
+    .filter((item) => {
+      if (eventFilter && item.event.toLowerCase() !== eventFilter) return false;
+      if (statusFilter && item.status.toLowerCase() !== statusFilter) return false;
+      if (keywordFilter) {
+        const hay = [
+          item.clientName ?? '',
+          item.clientId ?? '',
+          item.sourceTokenName ?? '',
+          item.ip ?? '',
+          item.redirectUri ?? '',
+          item.detail ?? '',
+          item.error ?? '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(keywordFilter)) return false;
+      }
+      return true;
+    })
+    .map((item) => item.key);
+
+  return deleteOAuthAuditLogsBatch(kv, matchingKeys);
+}
+
 export async function verifyOAuthAccessToken(
   kv: KVNamespaceLike,
   rawAccessToken: string

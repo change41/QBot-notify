@@ -701,16 +701,56 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       display: grid;
       grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
       gap: 18px;
-      align-items: start;
+      align-items: stretch;
     }
-    .split-tokens > .card { margin-bottom: 0; }
+    .split-tokens > .card {
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+    }
     .split-config {
       display: grid;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
       gap: 18px;
-      align-items: start;
+      align-items: stretch;
     }
-    .split-config > .card { margin-bottom: 0; }
+    .split-config > .card {
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .config-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 14px;
+    }
+    .config-form-grid .field { margin-bottom: 0; }
+    .config-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .label-hint {
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .config-switches {
+      margin-top: auto;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 24px;
+      align-items: center;
+    }
     .split-docs {
       display: grid;
       grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
@@ -730,9 +770,42 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       display: grid;
       grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
       gap: 18px;
-      align-items: start;
+      align-items: stretch;
     }
-    .split-agent > .card { margin-bottom: 0; }
+    .split-agent > .card {
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .split-agent .code-box {
+      flex: 1;
+      min-height: 220px;
+    }
+    .split-agent .cap-grid {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .split-agent .cap-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .agent-top-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: end;
+    }
+    .agent-top-grid .select {
+      min-height: 44px;
+    }
+    .agent-top-grid .copy-box {
+      min-height: 44px;
+      padding: 6px 10px 6px 12px;
+    }
 
     .shortcut-list {
       display: flex;
@@ -985,12 +1058,53 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
     }
     .copy-box code { flex: 1; font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
 
-    /* Filter Bar */
+    /* Filter Bar & Batch Management Bar */
     .filter-bar {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
+    }
+    .batch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 9px 13px;
+      margin-bottom: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
+    .batch-bar.has-selection {
+      border-color: rgba(99, 102, 241, 0.35);
+      background: var(--primary-soft);
+    }
+    .batch-info {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .batch-bar.has-selection .batch-info {
+      color: var(--primary-ink);
+      font-weight: 600;
+    }
+    .col-check {
+      width: 38px;
+      text-align: center;
+      padding-left: 10px;
+      padding-right: 6px;
+    }
+    .row-check {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    tbody tr.row-selected td {
+      background: var(--primary-soft);
     }
 
     /* Fullscreen audit logs */
@@ -1182,7 +1296,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       .nav-btn { width: auto; }
       .workspace-header { padding: 12px 16px; }
       .main { padding: 18px 16px 32px; }
-      .mode-switcher, .stats-grid { grid-template-columns: 1fr; }
+      .mode-switcher, .stats-grid, .config-form-grid, .agent-top-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -1422,10 +1536,20 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
               <input id="logFilterKeyword" class="input" placeholder="关键字 / TargetID / 错误" />
             </div>
 
+            <div class="batch-bar" id="logsBatchBar">
+              <span id="logsSelectedInfo" class="batch-info">勾选记录可批量清理，或按当前筛选条件一键清空</span>
+              <div class="btn-row">
+                <button class="btn btn-sm" id="logsClearSelectionBtn" type="button" disabled>取消勾选</button>
+                <button class="btn btn-sm btn-danger" id="logsBatchDeleteBtn" type="button" disabled>批量删除已选 (0)</button>
+                <button class="btn btn-sm btn-danger" id="logsClearAllBtn" type="button">清空全部日志</button>
+              </div>
+            </div>
+
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
+                    <th class="col-check"><input type="checkbox" id="logsSelectAll" class="row-check" aria-label="全选当前页" /></th>
                     <th>时间</th>
                     <th>来源系统</th>
                     <th>来源 IP</th>
@@ -1647,34 +1771,34 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
         <div class="split-config">
           <div class="card">
             <div class="card-title">QQ 机器人凭证与基础策略</div>
-            <div class="form-grid">
+            <div class="config-form-grid">
               <div class="field">
-                <label>QQ AppID</label>
+                <label class="config-label"><span>QQ AppID</span></label>
                 <input id="cfgAppId" class="input mono" />
               </div>
               <div class="field">
-                <label>QQ AppSecret <span id="cfgSecretHint" style="font-weight:400;color:var(--text-muted);"></span></label>
-                <input id="cfgAppSecret" class="input mono" type="password" />
+                <label class="config-label"><span>QQ AppSecret</span><span id="cfgSecretHint" class="label-hint"></span></label>
+                <input id="cfgAppSecret" class="input mono" type="password" placeholder="留空表示保持当前密钥不变" />
               </div>
               <div class="field">
-                <label>QQ OpenAPI 基础域名</label>
+                <label class="config-label"><span>QQ OpenAPI 基础域名</span></label>
                 <input id="cfgApiBase" class="input mono" />
               </div>
               <div class="field">
-                <label>AccessToken 获取地址</label>
+                <label class="config-label"><span>AccessToken 获取地址</span></label>
                 <input id="cfgTokenUrl" class="input mono" />
               </div>
               <div class="field">
-                <label>审计日志保留天数</label>
+                <label class="config-label"><span>审计日志保留天数</span></label>
                 <input id="cfgRetentionDays" class="input" type="number" min="1" max="365" />
               </div>
               <div class="field">
-                <label>绑定成功自动回复文案</label>
+                <label class="config-label"><span>绑定成功自动回复文案</span></label>
                 <input id="cfgAutoReplyMsg" class="input" />
               </div>
             </div>
 
-            <div class="btn-row" style="margin-top:8px;padding-top:16px;border-top:1px solid var(--border);gap:22px;">
+            <div class="config-switches">
               <label class="checkbox-row">
                 <input id="cfgDryRun" type="checkbox" />
                 开启全局 DRY_RUN 模拟模式
@@ -1688,7 +1812,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
 
           <div class="card">
             <div class="card-title">WebSocket 订阅事件</div>
-            <div class="intents-section" style="margin-bottom:0;">
+            <div class="intents-section" style="margin-bottom:0;display:flex;flex-direction:column;flex:1;">
               <div class="intents-header" style="font-weight:500;color:var(--text-muted);font-size:12.5px;">仅勾选机器人已在 QQ 开放平台开通的权限</div>
               <div class="intents-grid" id="wsIntentsGrid">
                 <label class="intent-card" data-intent-bit="33554432">
@@ -1727,7 +1851,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
                   </div>
                 </label>
               </div>
-              <div class="intents-footnote">
+              <div class="intents-footnote" style="margin-top:auto;padding-top:12px;">
                 仅 WebSocket 模式生效（当前已选掩码：<strong id="wsIntentsMaskValue">33554432</strong>）；HTTPS Webhook 在 QQ 开放平台后台直接勾选。
               </div>
             </div>
@@ -1742,7 +1866,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
         </div>
 
         <div class="card">
-          <div class="form-grid" style="align-items:end;">
+          <div class="agent-top-grid">
             <div class="field" style="margin-bottom:0;">
               <label>选择绑定给 Agent 的来源授权 Token</label>
               <select id="agentTokenSelect" class="select"></select>
@@ -1822,6 +1946,10 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
                 <div class="cap-item">
                   <div class="cap-item-name">get_recent_send_logs</div>
                   <div class="cap-item-desc">查询当前来源 Token 最近的投递状态与审计记录（租户隔离）</div>
+                </div>
+                <div class="cap-item">
+                  <div class="cap-item-name">qqbot://targets <span class="badge badge-muted" style="margin-left:6px;font-weight:500;">Resource</span></div>
+                  <div class="cap-item-desc">只读资源，直接读取当前已收集 QQ 接收目标的完整 JSON 列表</div>
                 </div>
               </div>
             </div>
@@ -1939,10 +2067,19 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
             <input id="oauthFilterKeyword" class="input" placeholder="客户端名 / Client ID / 来源 / IP / 详情" />
             <button class="btn btn-primary" id="oauthFilterApplyBtn" type="button">筛选</button>
           </div>
+          <div class="batch-bar" id="oauthLogsBatchBar">
+            <span id="oauthLogsSelectedInfo" class="batch-info">勾选记录可批量清理，或按当前筛选条件一键清空</span>
+            <div class="btn-row">
+              <button class="btn btn-sm" id="oauthLogsClearSelectionBtn" type="button" disabled>取消勾选</button>
+              <button class="btn btn-sm btn-danger" id="oauthLogsBatchDeleteBtn" type="button" disabled>批量删除已选 (0)</button>
+              <button class="btn btn-sm btn-danger" id="oauthLogsClearAllBtn" type="button">清空全部记录</button>
+            </div>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
+                  <th class="col-check"><input type="checkbox" id="oauthLogsSelectAll" class="row-check" aria-label="全选当前列表" /></th>
                   <th>时间</th>
                   <th>事件</th>
                   <th>客户端</th>
@@ -2087,6 +2224,12 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       section: initialSection,
       logsPage: 1,
       logsFullscreen: false,
+      currentLogKeys: [],
+      selectedLogKeys: new Set(),
+      logsTotal: 0,
+      currentOAuthLogKeys: [],
+      selectedOAuthLogKeys: new Set(),
+      oauthLogsTotal: 0,
       tokens: [],
       fullTokenCache: {},
       targets: [],
@@ -2482,28 +2625,86 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       copyText(btn.getAttribute('data-copy-url'));
     });
 
-    // Logs
-    async function loadLogs(page = state.logsPage) {
-      state.logsPage = page;
-      const qs = new URLSearchParams({
-        page: String(page),
-        pageSize: '20',
+    // Logs & Batch Management
+    function getLogFilterValues() {
+      return {
         sourceName: $('logFilterSource').value.trim(),
         ip: $('logFilterIp').value.trim(),
         scene: $('logFilterScene').value,
         status: $('logFilterStatus').value,
         keyword: $('logFilterKeyword').value.trim(),
+      };
+    }
+
+    function hasActiveLogFilters(filters) {
+      return Boolean(filters.sourceName || filters.ip || filters.scene || filters.status || filters.keyword);
+    }
+
+    function resetConfirmButton(btn, label) {
+      if (!btn) return;
+      btn.dataset.confirmed = '0';
+      btn.textContent = label;
+    }
+
+    function syncLogsBatchUI() {
+      const selectedCount = state.selectedLogKeys.size;
+      const totalVisible = state.currentLogKeys.length;
+      const bar = $('logsBatchBar');
+      const selectAll = $('logsSelectAll');
+      const delBtn = $('logsBatchDeleteBtn');
+      const clearSelBtn = $('logsClearSelectionBtn');
+      const clearAllBtn = $('logsClearAllBtn');
+      const infoEl = $('logsSelectedInfo');
+      const filters = getLogFilterValues();
+      const filtered = hasActiveLogFilters(filters);
+
+      bar.classList.toggle('has-selection', selectedCount > 0);
+      infoEl.textContent =
+        selectedCount > 0
+          ? '已勾选 ' + selectedCount + ' 条发送审计日志（当前页共 ' + totalVisible + ' 条）'
+          : '勾选记录可批量清理，或按当前筛选条件一键清空';
+
+      delBtn.disabled = selectedCount === 0;
+      clearSelBtn.disabled = selectedCount === 0;
+      resetConfirmButton(delBtn, '批量删除已选 (' + selectedCount + ')');
+
+      const clearLabel = filtered ? '清空当前筛选' : '清空全部日志';
+      clearAllBtn.disabled = state.logsTotal === 0;
+      resetConfirmButton(clearAllBtn, clearLabel);
+
+      if (totalVisible === 0) {
+        selectAll.checked = false;
+        selectAll.indeterminate = false;
+        selectAll.disabled = true;
+      } else {
+        selectAll.disabled = false;
+        selectAll.checked = selectedCount === totalVisible;
+        selectAll.indeterminate = selectedCount > 0 && selectedCount < totalVisible;
+      }
+    }
+
+    async function loadLogs(page = state.logsPage) {
+      state.logsPage = page;
+      state.selectedLogKeys.clear();
+      const filters = getLogFilterValues();
+      const qs = new URLSearchParams({
+        page: String(page),
+        pageSize: '20',
+        ...filters,
       });
       try {
         const res = await api('/api/admin/logs?' + qs.toString());
+        state.logsTotal = Number(res.total) || 0;
+        state.currentLogKeys = (res.items || []).map((item) => item.logKey);
         const tbody = $('logsTableBody');
         if (!res.items.length) {
-          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:28px;">暂无匹配的发送审计日志</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:28px;">暂无匹配的发送审计日志</td></tr>';
         } else {
           tbody.innerHTML = res.items
             .map(
               (item) =>
-                '<tr>' +
+                '<tr data-log-row="' + escapeHtml(item.logKey) + '">' +
+                '<td class="col-check"><input type="checkbox" class="row-check log-row-check" data-log-key="' + escapeHtml(item.logKey) + '" aria-label="勾选日志" /></td>' +
                 '<td class="mono" style="white-space:nowrap;">' + escapeHtml(formatTime(item.timestamp)) + '</td>' +
                 '<td><strong>' + escapeHtml(item.sourceName) + '</strong></td>' +
                 '<td class="mono">' + escapeHtml(item.ip) + '</td>' +
@@ -2527,6 +2728,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
         $('logsPagerInfo').textContent = '共 ' + res.total + ' 条 · 第 ' + res.page + ' / ' + res.totalPages + ' 页';
         $('logsPrevBtn').disabled = res.page <= 1;
         $('logsNextBtn').disabled = res.page >= res.totalPages;
+        syncLogsBatchUI();
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -2535,10 +2737,112 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
     $('refreshLogsBtn').addEventListener('click', () => loadLogs(1));
     $('logsPrevBtn').addEventListener('click', () => loadLogs(Math.max(1, state.logsPage - 1)));
     $('logsNextBtn').addEventListener('click', () => loadLogs(state.logsPage + 1));
+    $('logFilterScene').addEventListener('change', () => loadLogs(1));
+    $('logFilterStatus').addEventListener('change', () => loadLogs(1));
+    ['logFilterSource', 'logFilterIp', 'logFilterKeyword'].forEach((id) => {
+      $(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') loadLogs(1);
+      });
+    });
     $('toggleLogsFullscreenBtn').addEventListener('click', () => {
       state.logsFullscreen = !state.logsFullscreen;
       $('logsContainer').classList.toggle('logs-fullscreen', state.logsFullscreen);
       $('toggleLogsFullscreenBtn').textContent = state.logsFullscreen ? '退出全屏' : '沉浸全屏';
+    });
+
+    $('logsSelectAll').addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      state.selectedLogKeys.clear();
+      document.querySelectorAll('.log-row-check').forEach((cb) => {
+        cb.checked = checked;
+        const key = cb.getAttribute('data-log-key');
+        const tr = cb.closest('tr');
+        if (checked && key) state.selectedLogKeys.add(key);
+        if (tr) tr.classList.toggle('row-selected', checked);
+      });
+      syncLogsBatchUI();
+    });
+
+    $('logsClearSelectionBtn').addEventListener('click', () => {
+      state.selectedLogKeys.clear();
+      document.querySelectorAll('.log-row-check').forEach((cb) => {
+        cb.checked = false;
+        const tr = cb.closest('tr');
+        if (tr) tr.classList.remove('row-selected');
+      });
+      syncLogsBatchUI();
+    });
+
+    $('logsBatchDeleteBtn').addEventListener('click', async () => {
+      const keys = Array.from(state.selectedLogKeys);
+      if (!keys.length) return;
+      const btn = $('logsBatchDeleteBtn');
+      if (btn.dataset.confirmed !== '1') {
+        btn.dataset.confirmed = '1';
+        btn.textContent = '再次点击确认删除 (' + keys.length + ')';
+        setTimeout(() => {
+          if (btn.isConnected && btn.dataset.confirmed === '1') {
+            resetConfirmButton(btn, '批量删除已选 (' + state.selectedLogKeys.size + ')');
+          }
+        }, 4000);
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const res = await api('/api/admin/logs/batch-delete', {
+          method: 'POST',
+          body: JSON.stringify({ keys }),
+        });
+        showToast('已批量删除 ' + (res.deletedCount || 0) + ' 条审计日志', 'success');
+        loadLogs(state.logsPage);
+      } catch (err) {
+        showToast(err.message, 'error');
+        syncLogsBatchUI();
+      }
+    });
+
+    $('logsClearAllBtn').addEventListener('click', async () => {
+      const btn = $('logsClearAllBtn');
+      const filters = getLogFilterValues();
+      const filtered = hasActiveLogFilters(filters);
+      const baseLabel = filtered ? '清空当前筛选' : '清空全部日志';
+      if (btn.dataset.confirmed !== '1') {
+        btn.dataset.confirmed = '1';
+        btn.textContent = filtered ? '再次点击确认清空筛选结果' : '再次点击确认清空全部';
+        setTimeout(() => {
+          if (btn.isConnected && btn.dataset.confirmed === '1') {
+            resetConfirmButton(btn, baseLabel);
+          }
+        }, 4000);
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const res = await api('/api/admin/logs/clear', {
+          method: 'POST',
+          body: JSON.stringify(filters),
+        });
+        showToast('已清理 ' + (res.deletedCount || 0) + ' 条审计日志', 'success');
+        loadLogs(1);
+      } catch (err) {
+        showToast(err.message, 'error');
+        syncLogsBatchUI();
+      }
+    });
+
+    $('logsTableBody').addEventListener('change', (e) => {
+      const cb = e.target.closest('.log-row-check');
+      if (!cb) return;
+      const key = cb.getAttribute('data-log-key');
+      if (!key) return;
+      if (cb.checked) {
+        state.selectedLogKeys.add(key);
+      } else {
+        state.selectedLogKeys.delete(key);
+      }
+      const tr = cb.closest('tr');
+      if (tr) tr.classList.toggle('row-selected', cb.checked);
+      syncLogsBatchUI();
     });
 
     $('logsTableBody').addEventListener('click', async (e) => {
@@ -2796,7 +3100,8 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
         const { config } = await api('/api/admin/config');
         $('cfgAppId').value = config.qqAppId || '';
         $('cfgAppSecret').value = '';
-        $('cfgSecretHint').textContent = config.hasQqAppSecret ? '(当前已配置: ' + config.qqAppSecretMasked + ')' : '(尚未配置)';
+        $('cfgSecretHint').textContent = config.hasQqAppSecret ? '已配置: ' + config.qqAppSecretMasked : '尚未配置';
+        $('cfgSecretHint').title = config.hasQqAppSecret ? '当前已配置: ' + config.qqAppSecretMasked : '尚未配置';
         $('cfgApiBase').value = config.qqApiBaseUrl || 'https://api.sgroup.qq.com';
         $('cfgTokenUrl').value = config.qqTokenUrl || 'https://bots.qq.com/app/getAppAccessToken';
         $('cfgRetentionDays').value = String(config.logRetentionDays ?? 30);
@@ -3342,14 +3647,62 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       return '<span class="badge badge-err">失败</span>';
     }
 
+    function getOAuthFilterValues() {
+      return {
+        event: $('oauthFilterEvent').value,
+        status: $('oauthFilterStatus').value,
+        keyword: $('oauthFilterKeyword').value.trim(),
+      };
+    }
+
+    function hasActiveOAuthFilters(filters) {
+      return Boolean(filters.event || filters.status || filters.keyword);
+    }
+
+    function syncOAuthLogsBatchUI() {
+      const selectedCount = state.selectedOAuthLogKeys.size;
+      const totalVisible = state.currentOAuthLogKeys.length;
+      const bar = $('oauthLogsBatchBar');
+      const selectAll = $('oauthLogsSelectAll');
+      const delBtn = $('oauthLogsBatchDeleteBtn');
+      const clearSelBtn = $('oauthLogsClearSelectionBtn');
+      const clearAllBtn = $('oauthLogsClearAllBtn');
+      const infoEl = $('oauthLogsSelectedInfo');
+      const filters = getOAuthFilterValues();
+      const filtered = hasActiveOAuthFilters(filters);
+
+      bar.classList.toggle('has-selection', selectedCount > 0);
+      infoEl.textContent =
+        selectedCount > 0
+          ? '已勾选 ' + selectedCount + ' 条 OAuth 审计记录（当前列表共 ' + totalVisible + ' 条）'
+          : '勾选记录可批量清理，或按当前筛选条件一键清空';
+
+      delBtn.disabled = selectedCount === 0;
+      clearSelBtn.disabled = selectedCount === 0;
+      resetConfirmButton(delBtn, '批量删除已选 (' + selectedCount + ')');
+
+      const clearLabel = filtered ? '清空当前筛选' : '清空全部记录';
+      clearAllBtn.disabled = state.oauthLogsTotal === 0;
+      resetConfirmButton(clearAllBtn, clearLabel);
+
+      if (totalVisible === 0) {
+        selectAll.checked = false;
+        selectAll.indeterminate = false;
+        selectAll.disabled = true;
+      } else {
+        selectAll.disabled = false;
+        selectAll.checked = selectedCount === totalVisible;
+        selectAll.indeterminate = selectedCount > 0 && selectedCount < totalVisible;
+      }
+    }
+
     async function loadOAuthData() {
-      const eventVal = $('oauthFilterEvent').value;
-      const statusVal = $('oauthFilterStatus').value;
-      const keywordVal = $('oauthFilterKeyword').value.trim();
+      state.selectedOAuthLogKeys.clear();
+      const filters = getOAuthFilterValues();
       const qs = new URLSearchParams({ limit: '80' });
-      if (eventVal) qs.set('event', eventVal);
-      if (statusVal) qs.set('status', statusVal);
-      if (keywordVal) qs.set('keyword', keywordVal);
+      if (filters.event) qs.set('event', filters.event);
+      if (filters.status) qs.set('status', filters.status);
+      if (filters.keyword) qs.set('keyword', filters.keyword);
 
       try {
         const [grantsRes, logsRes] = await Promise.all([
@@ -3396,12 +3749,19 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
           : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">暂无活跃的 OAuth 授权连接</td></tr>';
 
         const logs = logsRes.items || [];
-        $('oauthLogsCount').textContent = '共 ' + (logsRes.total ?? logs.length) + ' 条记录';
+        state.oauthLogsTotal = Number(logsRes.total ?? logs.length) || 0;
+        state.currentOAuthLogKeys = logs.map((l) => l.key);
+        $('oauthLogsCount').textContent = '共 ' + state.oauthLogsTotal + ' 条记录';
         $('oauthLogsTableBody').innerHTML = logs.length
           ? logs
               .map(
                 (l) =>
-                  '<tr>' +
+                  '<tr data-oauth-log-row="' +
+                  escapeHtml(l.key) +
+                  '">' +
+                  '<td class="col-check"><input type="checkbox" class="row-check oauth-log-row-check" data-oauth-log-key="' +
+                  escapeHtml(l.key) +
+                  '" aria-label="勾选记录" /></td>' +
                   '<td style="font-size:12px;white-space:nowrap;">' +
                   escapeHtml(formatTime(l.timestamp)) +
                   '</td>' +
@@ -3434,13 +3794,14 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
                       '</div>'
                     : '') +
                   '</td>' +
-                  '<td><button class="btn btn-sm" data-del-oauth-log="' +
+                  '<td><button class="btn btn-sm btn-danger" data-del-oauth-log="' +
                   escapeHtml(l.key) +
                   '" type="button">删除</button></td>' +
                   '</tr>'
               )
               .join('')
-          : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px;">暂无 OAuth 申请记录</td></tr>';
+          : '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:24px;">暂无 OAuth 申请记录</td></tr>';
+        syncOAuthLogsBatchUI();
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -3452,6 +3813,86 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
     $('oauthFilterStatus').addEventListener('change', loadOAuthData);
     $('oauthFilterKeyword').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') loadOAuthData();
+    });
+
+    $('oauthLogsSelectAll').addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      state.selectedOAuthLogKeys.clear();
+      document.querySelectorAll('.oauth-log-row-check').forEach((cb) => {
+        cb.checked = checked;
+        const key = cb.getAttribute('data-oauth-log-key');
+        const tr = cb.closest('tr');
+        if (checked && key) state.selectedOAuthLogKeys.add(key);
+        if (tr) tr.classList.toggle('row-selected', checked);
+      });
+      syncOAuthLogsBatchUI();
+    });
+
+    $('oauthLogsClearSelectionBtn').addEventListener('click', () => {
+      state.selectedOAuthLogKeys.clear();
+      document.querySelectorAll('.oauth-log-row-check').forEach((cb) => {
+        cb.checked = false;
+        const tr = cb.closest('tr');
+        if (tr) tr.classList.remove('row-selected');
+      });
+      syncOAuthLogsBatchUI();
+    });
+
+    $('oauthLogsBatchDeleteBtn').addEventListener('click', async () => {
+      const keys = Array.from(state.selectedOAuthLogKeys);
+      if (!keys.length) return;
+      const btn = $('oauthLogsBatchDeleteBtn');
+      if (btn.dataset.confirmed !== '1') {
+        btn.dataset.confirmed = '1';
+        btn.textContent = '再次点击确认删除 (' + keys.length + ')';
+        setTimeout(() => {
+          if (btn.isConnected && btn.dataset.confirmed === '1') {
+            resetConfirmButton(btn, '批量删除已选 (' + state.selectedOAuthLogKeys.size + ')');
+          }
+        }, 4000);
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const res = await api('/api/admin/oauth/logs/batch-delete', {
+          method: 'POST',
+          body: JSON.stringify({ keys }),
+        });
+        showToast('已批量删除 ' + (res.deletedCount || 0) + ' 条 OAuth 记录', 'success');
+        loadOAuthData();
+      } catch (err) {
+        showToast(err.message, 'error');
+        syncOAuthLogsBatchUI();
+      }
+    });
+
+    $('oauthLogsClearAllBtn').addEventListener('click', async () => {
+      const btn = $('oauthLogsClearAllBtn');
+      const filters = getOAuthFilterValues();
+      const filtered = hasActiveOAuthFilters(filters);
+      const baseLabel = filtered ? '清空当前筛选' : '清空全部记录';
+      if (btn.dataset.confirmed !== '1') {
+        btn.dataset.confirmed = '1';
+        btn.textContent = filtered ? '再次点击确认清空筛选结果' : '再次点击确认清空全部';
+        setTimeout(() => {
+          if (btn.isConnected && btn.dataset.confirmed === '1') {
+            resetConfirmButton(btn, baseLabel);
+          }
+        }, 4000);
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const res = await api('/api/admin/oauth/logs/clear', {
+          method: 'POST',
+          body: JSON.stringify(filters),
+        });
+        showToast('已清理 ' + (res.deletedCount || 0) + ' 条 OAuth 审计记录', 'success');
+        loadOAuthData();
+      } catch (err) {
+        showToast(err.message, 'error');
+        syncOAuthLogsBatchUI();
+      }
     });
 
     $('oauthGrantsTableBody').addEventListener('click', async (e) => {
@@ -3477,6 +3918,21 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       } catch (err) {
         showToast(err.message, 'error');
       }
+    });
+
+    $('oauthLogsTableBody').addEventListener('change', (e) => {
+      const cb = e.target.closest('.oauth-log-row-check');
+      if (!cb) return;
+      const key = cb.getAttribute('data-oauth-log-key');
+      if (!key) return;
+      if (cb.checked) {
+        state.selectedOAuthLogKeys.add(key);
+      } else {
+        state.selectedOAuthLogKeys.delete(key);
+      }
+      const tr = cb.closest('tr');
+      if (tr) tr.classList.toggle('row-selected', cb.checked);
+      syncOAuthLogsBatchUI();
     });
 
     $('oauthLogsTableBody').addEventListener('click', async (e) => {

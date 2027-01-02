@@ -15,9 +15,17 @@ import {
   verifyAdminToken,
 } from '../services/config-store';
 import { handleQqEvent, type QqDispatchEvent } from '../services/event-handler';
-import { deleteAuditLog, getAuditLog, queryAuditLogs } from '../services/log-store';
 import {
+  clearAuditLogs,
+  deleteAuditLog,
+  deleteAuditLogsBatch,
+  getAuditLog,
+  queryAuditLogs,
+} from '../services/log-store';
+import {
+  clearOAuthAuditLogs,
   deleteOAuthAuditLog,
+  deleteOAuthAuditLogsBatch,
   listOAuthGrants,
   queryOAuthAuditLogs,
   revokeOAuthGrant,
@@ -307,6 +315,34 @@ export function createAdminRoutes() {
     return c.json({ ok: true, ...data });
   });
 
+  router.post('/api/admin/logs/batch-delete', async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { keys?: unknown };
+    if (!Array.isArray(body.keys) || body.keys.length === 0) {
+      return c.json({ ok: false, error: '请先勾选需要删除的日志记录' }, 400);
+    }
+    const keys = body.keys.filter((k): k is string => typeof k === 'string');
+    const deletedCount = await deleteAuditLogsBatch(c.env.NOTIFY_KV, keys);
+    return c.json({ ok: true, deletedCount });
+  });
+
+  router.post('/api/admin/logs/clear', async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as {
+      sourceName?: string;
+      ip?: string;
+      scene?: string;
+      status?: string;
+      keyword?: string;
+    };
+    const deletedCount = await clearAuditLogs(c.env.NOTIFY_KV, {
+      sourceName: body.sourceName || undefined,
+      ip: body.ip || undefined,
+      scene: body.scene || undefined,
+      status: body.status || undefined,
+      keyword: body.keyword || undefined,
+    });
+    return c.json({ ok: true, deletedCount });
+  });
+
   router.get('/api/admin/logs/:key', async (c) => {
     const key = decodeURIComponent(c.req.param('key'));
     const record = await getAuditLog(c.env.NOTIFY_KV, key);
@@ -493,6 +529,30 @@ export function createAdminRoutes() {
       limit,
     });
     return c.json({ ok: true, ...data });
+  });
+
+  router.post('/api/admin/oauth/logs/batch-delete', async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { keys?: unknown };
+    if (!Array.isArray(body.keys) || body.keys.length === 0) {
+      return c.json({ ok: false, error: '请先勾选需要删除的 OAuth 记录' }, 400);
+    }
+    const keys = body.keys.filter((k): k is string => typeof k === 'string');
+    const deletedCount = await deleteOAuthAuditLogsBatch(c.env.NOTIFY_KV, keys);
+    return c.json({ ok: true, deletedCount });
+  });
+
+  router.post('/api/admin/oauth/logs/clear', async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as {
+      event?: string;
+      status?: string;
+      keyword?: string;
+    };
+    const deletedCount = await clearOAuthAuditLogs(c.env.NOTIFY_KV, {
+      event: body.event || undefined,
+      status: body.status || undefined,
+      keyword: body.keyword || undefined,
+    });
+    return c.json({ ok: true, deletedCount });
   });
 
   router.delete('/api/admin/oauth/logs/:key', async (c) => {
