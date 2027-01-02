@@ -3,6 +3,7 @@ import { attachClientIp, isRequestAdminAuthenticated } from './middleware/auth';
 import { createAdminRoutes } from './routes/admin';
 import { createMcpRoutes } from './routes/mcp';
 import { createMessageRoutes } from './routes/messages';
+import { createOAuthRoutes } from './routes/oauth';
 import { createOpenApiRoutes } from './routes/openapi';
 import { createWebhookRoutes } from './routes/webhook';
 import type { AppBindings, AppVariables } from './types';
@@ -33,11 +34,17 @@ app.get('/', async (c) => {
 app.route('/', createAdminRoutes());
 app.route('/', createMessageRoutes());
 app.route('/', createOpenApiRoutes());
+app.route('/', createOAuthRoutes());
 app.route('/', createMcpRoutes());
 app.route('/', createWebhookRoutes());
 
 app.notFound(async (c) => {
-  if (c.req.path.startsWith('/api/') || c.req.path === '/mcp') {
+  if (
+    c.req.path.startsWith('/api/') ||
+    c.req.path === '/mcp' ||
+    c.req.path.startsWith('/oauth/') ||
+    c.req.path.startsWith('/.well-known/')
+  ) {
     return c.json({ ok: false, error: 'API 路由不存在' }, 404);
   }
   const isAuthenticated = await isRequestAdminAuthenticated(c);

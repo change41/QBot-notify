@@ -1059,6 +1059,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
 
             <div class="tabs" id="mcpClientTabs">
               <button class="tab-btn active" data-mcp-client="generic" type="button">通用 mcpServers JSON</button>
+              <button class="tab-btn" data-mcp-client="gemini" type="button">Gemini / 标准 OAuth 2.1</button>
               <button class="tab-btn" data-mcp-client="cursor" type="button">Cursor / Windsurf</button>
               <button class="tab-btn" data-mcp-client="claudecode" type="button">Claude Code CLI</button>
               <button class="tab-btn" data-mcp-client="openai" type="button">OpenAI Agents SDK</button>
@@ -2123,6 +2124,23 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
           null,
           2
         );
+      } else if (state.mcpClient === 'gemini') {
+        mcpCode = [
+          'MCP Server URL（直接填入 Gemini / Claude.ai 等支持 OAuth 2.1 的平台）:',
+          '  ' + mcpUrl,
+          '',
+          '认证方式：标准 MCP OAuth 2.1（自动发现 + 动态客户端注册 + PKCE S256）',
+          '  • Protected Resource Metadata:  ' + origin + '/.well-known/oauth-protected-resource',
+          '  • Authorization Server Metadata: ' + origin + '/.well-known/oauth-authorization-server',
+          '  • Dynamic Registration:          ' + origin + '/oauth/register',
+          '  • Authorize Endpoint:            ' + origin + '/oauth/authorize',
+          '  • Token Endpoint:                ' + origin + '/oauth/token',
+          '',
+          '连接步骤:',
+          '  1. 在 Gemini 中添加 MCP 服务器时，仅需填写上方 MCP Server URL，选择 OAuth 连接。',
+          '  2. 浏览器将自动跳转到本服务的授权确认页（若当前浏览器已登录控制台，可直接勾选来源 Token；否则粘贴上方来源 Token 点击「同意并授权」）。',
+          '  3. 授权完成后，随时可在「来源 Token」中禁用对应 Token 立即撤销该 OAuth 连接权限。',
+        ].join(NL);
       } else if (state.mcpClient === 'cursor') {
         mcpCode = JSON.stringify(
           {
@@ -2278,6 +2296,13 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
         });
         const listData = await listResp.json().catch(() => ({}));
 
+        const [oauthResMetaResp, oauthAuthMetaResp] = await Promise.all([
+          fetch('/.well-known/oauth-protected-resource'),
+          fetch('/.well-known/oauth-authorization-server'),
+        ]);
+        const oauthResMeta = await oauthResMetaResp.json().catch(() => ({}));
+        const oauthAuthMeta = await oauthAuthMetaResp.json().catch(() => ({}));
+
         $('mcpTestResultCard').classList.remove('hidden');
         $('mcpTestResultBox').textContent = JSON.stringify(
           {
@@ -2285,12 +2310,19 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
             initialize: initData.result || initData,
             toolsCount: listData.result?.tools?.length ?? 0,
             tools: (listData.result?.tools || []).map((t) => t.name),
+            oauth21Discovery: {
+              protectedResourceOk: oauthResMetaResp.ok,
+              authorizationServerOk: oauthAuthMetaResp.ok,
+              authorizationEndpoint: oauthAuthMeta.authorization_endpoint,
+              tokenEndpoint: oauthAuthMeta.token_endpoint,
+              registrationEndpoint: oauthAuthMeta.registration_endpoint,
+            },
           },
           null,
           2
         );
-        if (initResp.ok && listResp.ok && !initData.error && !listData.error) {
-          showToast('MCP 握手与工具发现测试通过', 'success');
+        if (initResp.ok && listResp.ok && !initData.error && !listData.error && oauthResMetaResp.ok && oauthAuthMetaResp.ok) {
+          showToast('MCP 握手、工具发现与 OAuth 2.1 元数据测试通过', 'success');
         } else {
           showToast('MCP 测试返回异常，请检查 Token 状态', 'error');
         }

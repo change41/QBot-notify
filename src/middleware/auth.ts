@@ -1,7 +1,9 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { isAdminTokenConfigured, timingSafeEqual, verifyAdminToken } from '../services/config-store';
+import { verifyOAuthAccessToken } from '../services/oauth-store';
 import { verifySourceToken } from '../services/token-store';
 import type { AppBindings, AppVariables } from '../types';
+import { resolveBaseOrigin } from '../utils/origin';
 
 export type AppContext = Context<{ Bindings: AppBindings; Variables: AppVariables }>;
 
@@ -166,27 +168,52 @@ export const requireAdmin: MiddlewareHandler<{
   await next();
 };
 
+function attachWwwAuthenticate(c: AppContext, errorCode?: string) {
+  const origin = resolveBaseOrigin(
+    c.req.url,
+    c.req.header('x-forwarded-proto'),
+    c.req.header('x-forwarded-host') || c.req.header('host')
+  );
+  const metadataUrl = `${origin}/.well-known/oauth-protected-resource`;
+  const parts = [`Bearer realm="qqbot-notify"`, `resource_metadata="${metadataUrl}"`];
+  if (errorCode) {
+    parts.push(`error="${errorCode}"`);
+  }
+  c.header('WWW-Authenticate', parts.join(', '));
+  c.header('Access-Control-Expose-Headers', 'WWW-Authenticate, Mcp-Session-Id');
+}
+
 export const requireSourceToken: MiddlewareHandler<{
   Bindings: AppBindings;
   Variables: AppVariables;
 }> = async (c, next) => {
+  if (c.req.method === 'OPTIONS') {
+    await next();
+    return;
+  }
+
   const rawToken = extractBearerOrHeader(c, 'x-source-token');
   if (!rawToken) {
+    attachWwwAuthenticate(c);
     return c.json(
       {
         ok: false,
-        error: '缺少来源授权 Token，请通过 Authorization: Bearer <token> 或 X-Source-Token 传递',
+        error: '缺少授权令牌，请通过 OAuth 2.1 授权或使用 Authorization: Bearer <token> 传递',
       },
       401
     );
   }
 
-  const result = await verifySourceToken(c.env.NOTIFY_KV, rawToken);
+  const result = rawToken.startsWith('qbo_')
+    ? await verifyOAuthAccessToken(c.env.NOTIFY_KV, rawToken)
+    : await verifySourceToken(c.env.NOTIFY_KV, rawToken);
+
   if (result.disabled) {
     return c.json({ ok: false, error: '该来源授权 Token 已被管理员禁用' }, 403);
   }
   if (!result.valid || !result.record) {
-    return c.json({ ok: false, error: '来源授权 Token 无效' }, 401);
+    attachWwwAuthenticate(c, 'invalid_token');
+    return c.json({ ok: false, error: '授权令牌无效或已过期' }, 401);
   }
 
   c.set('sourceToken', result.record);

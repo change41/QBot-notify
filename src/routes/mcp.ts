@@ -448,6 +448,13 @@ async function handleSingleRpc(
 export function createMcpRoutes() {
   const router = new Hono<{ Bindings: AppBindings; Variables: AppVariables }>();
 
+  router.options('/mcp', (c) => {
+    c.header('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+    c.header('Access-Control-Allow-Headers', 'Authorization, X-Source-Token, Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id');
+    c.header('Access-Control-Expose-Headers', 'WWW-Authenticate, Mcp-Session-Id');
+    return c.body(null, 204);
+  });
+
   router.use('/mcp', requireSourceToken);
 
   router.get('/mcp', (c) => {

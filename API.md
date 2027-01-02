@@ -318,7 +318,14 @@ resp, err := http.DefaultClient.Do(req)
 ### 8.1 方式 A：MCP（Model Context Protocol · Streamable HTTP）
 
 - **端点**：`POST {BASE_URL}/mcp`（支持 JSON-RPC 2.0 单请求与批量请求，兼容协议版本 `2025-03-26` / `2024-11-05`）
-- **鉴权 Header**：`Authorization: Bearer <YOUR_SOURCE_TOKEN>`
+- **鉴权方式（二选一，同时兼容）**：
+  1. **标准 MCP OAuth 2.1（推荐用于 Gemini / Claude.ai 等远程平台）**：
+     - 未携带令牌访问 `/mcp` 返回 `401` 与 RFC 9728 `WWW-Authenticate` 头
+     - 自动发现端点：`GET /.well-known/oauth-protected-resource`（含 `/mcp` 后缀别名）、`GET /.well-known/oauth-authorization-server`（含 `/.well-known/openid-configuration` 别名）
+     - 动态客户端注册：`POST /oauth/register`（RFC 7591）
+     - PKCE (`S256`) 授权与令牌换取：`GET/POST /oauth/authorize`、`POST /oauth/token`、`POST /oauth/revoke`
+     - 签发的 OAuth 令牌绑定至所选来源 Token，在控制台禁用该来源 Token 后立即失效
+  2. **静态来源 Token（适用于 Cursor / Windsurf / Claude Code / SDK）**：`Authorization: Bearer <YOUR_SOURCE_TOKEN>`
 - **内置工具（Tools）**：
   - `list_targets`：按场景或关键字查询已收集的 QQ 接收目标及备注名
   - `send_qq_message`：发送文本/Markdown/富媒体/卡片消息；支持直接传 `targetRemark` 按已绑定备注名自动匹配目标，无需记忆 OpenID
