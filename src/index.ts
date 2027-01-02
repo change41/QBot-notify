@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import { attachClientIp, isRequestAdminAuthenticated } from './middleware/auth';
 import { createAdminRoutes } from './routes/admin';
+import { createMcpRoutes } from './routes/mcp';
 import { createMessageRoutes } from './routes/messages';
+import { createOpenApiRoutes } from './routes/openapi';
 import { createWebhookRoutes } from './routes/webhook';
 import type { AppBindings, AppVariables } from './types';
 import { renderConsoleHtml } from './ui/console';
@@ -30,10 +32,12 @@ app.get('/', async (c) => {
 
 app.route('/', createAdminRoutes());
 app.route('/', createMessageRoutes());
+app.route('/', createOpenApiRoutes());
+app.route('/', createMcpRoutes());
 app.route('/', createWebhookRoutes());
 
 app.notFound(async (c) => {
-  if (c.req.path.startsWith('/api/')) {
+  if (c.req.path.startsWith('/api/') || c.req.path === '/mcp') {
     return c.json({ ok: false, error: 'API 路由不存在' }, 404);
   }
   const isAuthenticated = await isRequestAdminAuthenticated(c);

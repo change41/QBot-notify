@@ -20,6 +20,7 @@ export async function writeAuditLog(
 }
 
 export interface LogQueryParams {
+  sourceId?: string;
   sourceName?: string;
   ip?: string;
   scene?: string;
@@ -61,6 +62,7 @@ export async function queryAuditLogs(
     await Promise.all(keys.map((k) => kv.get<AuditLogRecord>(k, 'json')))
   ).filter((item): item is AuditLogRecord => Boolean(item));
 
+  const sourceIdFilter = params.sourceId?.trim();
   const sourceFilter = params.sourceName?.trim().toLowerCase();
   const ipFilter = params.ip?.trim().toLowerCase();
   const sceneFilter = params.scene?.trim().toLowerCase();
@@ -68,6 +70,7 @@ export async function queryAuditLogs(
   const keywordFilter = params.keyword?.trim().toLowerCase();
 
   const filtered = records.filter((item) => {
+    if (sourceIdFilter && item.sourceId !== sourceIdFilter) return false;
     if (sourceFilter && !item.sourceName.toLowerCase().includes(sourceFilter)) return false;
     if (ipFilter && !item.ip.toLowerCase().includes(ipFilter)) return false;
     if (sceneFilter && item.scene.toLowerCase() !== sceneFilter) return false;

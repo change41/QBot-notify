@@ -517,10 +517,65 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       cursor: pointer;
       color: var(--text-muted);
       font-weight: 500;
+      white-space: nowrap;
       transition: color 0.15s, border-color 0.15s;
     }
     .tab-btn:hover { color: var(--text); }
     .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+    /* Agent Mode Switcher */
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .mode-card {
+      text-align: left;
+      padding: 18px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .mode-card:hover {
+      border-color: var(--primary);
+      background: var(--surface-hover);
+    }
+    .mode-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.3);
+    }
+    .mode-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mode-card-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .cap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .cap-item {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
+    .cap-item-name { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text); }
+    .cap-item-desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
 
     .hidden { display: none !important; }
 
@@ -530,7 +585,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       .nav-list { flex-direction: row; flex-wrap: wrap; }
       .nav-btn { width: auto; }
       .main { padding: 16px; }
-      .intents-grid { grid-template-columns: 1fr; }
+      .intents-grid, .mode-switcher { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -586,6 +641,10 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
         <button class="nav-btn" data-section="config">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>系统配置</span>
+        </button>
+        <button class="nav-btn" data-section="agent">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2V6a4 4 0 0 1 4-4z"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/></svg>
+          <span>AI Agent 接入</span>
         </button>
         <button class="nav-btn" data-section="docs">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
@@ -943,6 +1002,151 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
         </div>
       </section>
 
+      <!-- AI Agent Integration Section (OpenAPI Custom Connector + MCP) -->
+      <section id="sec-agent" class="section hidden">
+        <div class="topbar">
+          <h2 class="page-title">AI Agent 接入</h2>
+        </div>
+
+        <div class="card">
+          <div class="form-grid" style="align-items:end;">
+            <div class="field" style="margin-bottom:0;">
+              <label>选择绑定给 Agent 的来源授权 Token</label>
+              <select id="agentTokenSelect" class="select"></select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>鉴权方式（免脚本直连，自动记录审计日志）</label>
+              <div class="copy-box">
+                <code id="agentAuthHeaderText">Authorization: Bearer qbn_YOUR_SOURCE_TOKEN</code>
+                <button class="btn btn-sm" id="copyAgentAuthBtn" type="button">复制</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mode-switcher" id="agentModeSwitcher">
+          <button type="button" class="mode-card active" data-agent-mode="mcp">
+            <div class="mode-card-title">
+              <span>方式一：MCP（Streamable HTTP）</span>
+              <span class="badge badge-info">推荐</span>
+            </div>
+            <div class="mode-card-desc">
+              原生 Model Context Protocol 远程服务，直接填入 Claude / Cursor / Windsurf / Dify / Coze / OpenAI Agents SDK，Agent 无需编写或执行脚本即可发现目标并推送 QQ 消息。
+            </div>
+          </button>
+          <button type="button" class="mode-card" data-agent-mode="openapi">
+            <div class="mode-card-title">
+              <span>方式二：OpenAPI / Custom Connector</span>
+              <span class="badge badge-muted">OpenAPI 3.1</span>
+            </div>
+            <div class="mode-card-desc">
+              标准 OpenAPI 3.1 自定义连接器规范，直接导入 ChatGPT Actions、Dify、Coze、FastGPT、n8n 等平台，通过平台托管连接器安全调用，避免触发代码执行管控。
+            </div>
+          </button>
+        </div>
+
+        <!-- Mode: MCP -->
+        <div id="agentPanelMcp">
+          <div class="card">
+            <div class="card-title">
+              <span>MCP Server 地址（Streamable HTTP · JSON-RPC 2.0）</span>
+              <button class="btn btn-sm btn-primary" id="testMcpBtn" type="button">一键测试 MCP 握手</button>
+            </div>
+            <div class="copy-box" style="margin-bottom:14px;">
+              <code id="mcpEndpointUrl"></code>
+              <button class="btn btn-sm" id="copyMcpUrlBtn" type="button">复制地址</button>
+            </div>
+
+            <div class="tabs" id="mcpClientTabs">
+              <button class="tab-btn active" data-mcp-client="generic" type="button">通用 mcpServers JSON</button>
+              <button class="tab-btn" data-mcp-client="cursor" type="button">Cursor / Windsurf</button>
+              <button class="tab-btn" data-mcp-client="claudecode" type="button">Claude Code CLI</button>
+              <button class="tab-btn" data-mcp-client="openai" type="button">OpenAI Agents SDK</button>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+              <button id="copyMcpConfigBtn" class="btn btn-sm" type="button">复制配置</button>
+            </div>
+            <pre id="mcpConfigCodeBox" class="code-box"></pre>
+          </div>
+
+          <div class="card">
+            <div class="card-title">内置 MCP Tools（4 个标准工具 + 1 个目标资源）</div>
+            <div class="cap-grid">
+              <div class="cap-item">
+                <div class="cap-item-name">list_targets</div>
+                <div class="cap-item-desc">按场景或备注关键字查询已收集的 QQ 单聊/群聊/频道目标</div>
+              </div>
+              <div class="cap-item">
+                <div class="cap-item-name">send_qq_message</div>
+                <div class="cap-item-desc">支持 targetId 或 targetRemark 备注名发送文本/Markdown/富媒体/卡片消息</div>
+              </div>
+              <div class="cap-item">
+                <div class="cap-item-name">upload_qq_media</div>
+                <div class="cap-item-desc">预上传图片/视频/语音/文件至 QQ 开放平台并获取 file_info</div>
+              </div>
+              <div class="cap-item">
+                <div class="cap-item-name">get_recent_send_logs</div>
+                <div class="cap-item-desc">查询当前来源 Token 最近的投递状态与审计记录（租户隔离）</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card hidden" id="mcpTestResultCard">
+            <div class="card-title">MCP 实时连通测试结果</div>
+            <pre id="mcpTestResultBox" class="code-box"></pre>
+          </div>
+        </div>
+
+        <!-- Mode: OpenAPI / Custom Connector -->
+        <div id="agentPanelOpenApi" class="hidden">
+          <div class="card">
+            <div class="card-title">
+              <span>OpenAPI 3.1 Schema 地址（Custom Connector）</span>
+              <div class="btn-row">
+                <button class="btn btn-sm" id="downloadOpenApiBtn" type="button">下载 openapi.json</button>
+                <button class="btn btn-sm btn-primary" id="testOpenApiBtn" type="button">一键测试连接器</button>
+              </div>
+            </div>
+            <div class="copy-box" style="margin-bottom:14px;">
+              <code id="openApiSchemaUrl"></code>
+              <button class="btn btn-sm" id="copyOpenApiUrlBtn" type="button">复制地址</button>
+            </div>
+
+            <div class="cap-grid">
+              <div class="cap-item">
+                <div class="cap-item-name">GET /api/v1/targets</div>
+                <div class="cap-item-desc">operationId: listTargets · 查找 QQ 接收目标及备注名</div>
+              </div>
+              <div class="cap-item">
+                <div class="cap-item-name">POST /api/v1/messages/send</div>
+                <div class="cap-item-desc">operationId: sendMessage · 支持 targetId / targetRemark 多类型发送</div>
+              </div>
+              <div class="cap-item">
+                <div class="cap-item-name">POST /api/v1/media/upload</div>
+                <div class="cap-item-desc">operationId: uploadMedia · 富媒体预上传返回 file_info</div>
+              </div>
+              <div class="cap-item">
+                <div class="cap-item-name">GET /api/v1/logs</div>
+                <div class="cap-item-desc">operationId: listRecentLogs · 查询本来源最近发送审计结果</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>自定义连接器导入参数</span>
+              <button class="btn btn-sm" id="copyConnectorGuideBtn" type="button">复制配置摘要</button>
+            </div>
+            <pre id="openApiGuideBox" class="code-box"></pre>
+          </div>
+
+          <div class="card hidden" id="openApiTestResultCard">
+            <div class="card-title">OpenAPI 连接器实时测试结果</div>
+            <pre id="openApiTestResultBox" class="code-box"></pre>
+          </div>
+        </div>
+      </section>
+
       <!-- Interactive Docs Section -->
       <section id="sec-docs" class="section hidden">
         <div class="topbar">
@@ -1043,7 +1247,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       } catch {}
     }
 
-    const VALID_SECTIONS = ['overview', 'logs', 'tester', 'tokens', 'targets', 'config', 'docs'];
+    const VALID_SECTIONS = ['overview', 'logs', 'tester', 'tokens', 'targets', 'config', 'agent', 'docs'];
     const initialSection = (() => {
       try {
         const saved = localStorage.getItem(SECTION_STORAGE_KEY);
@@ -1063,6 +1267,8 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       fullTokenCache: {},
       targets: [],
       docLang: 'curl',
+      agentMode: 'mcp',
+      mcpClient: 'generic',
     };
 
     const $ = (id) => document.getElementById(id);
@@ -1186,6 +1392,7 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       if (target === 'targets') loadTargets();
       if (target === 'config') loadConfig();
       if (target === 'tester') loadTesterDeps();
+      if (target === 'agent') loadAgentDeps();
       if (target === 'docs') loadDocsDeps();
     }
 
@@ -1870,6 +2077,261 @@ export function renderConsoleHtml(options?: { isAuthenticated?: boolean }): stri
       renderDocCode();
     });
     $('copyDocCodeBtn').addEventListener('click', () => copyText($('docCodeBox').textContent));
+
+    // AI Agent Integration (MCP + OpenAPI Custom Connector)
+    async function getSelectedAgentTokenValue() {
+      const tokenId = $('agentTokenSelect').value;
+      if (!tokenId) return 'qbn_YOUR_SOURCE_TOKEN';
+      return getFullToken(tokenId).catch(() => 'qbn_YOUR_SOURCE_TOKEN');
+    }
+
+    function switchAgentMode(mode) {
+      state.agentMode = mode === 'openapi' ? 'openapi' : 'mcp';
+      $('agentModeSwitcher').querySelectorAll('.mode-card').forEach((card) => {
+        card.classList.toggle('active', card.dataset.agentMode === state.agentMode);
+      });
+      $('agentPanelMcp').classList.toggle('hidden', state.agentMode !== 'mcp');
+      $('agentPanelOpenApi').classList.toggle('hidden', state.agentMode !== 'openapi');
+    }
+
+    async function renderAgentConfigs() {
+      const origin = window.location.origin;
+      const mcpUrl = origin + '/mcp';
+      const openApiUrl = origin + '/openapi.json';
+      const tokenVal = await getSelectedAgentTokenValue();
+      const NL = String.fromCharCode(10);
+      const BS = String.fromCharCode(92);
+
+      $('agentAuthHeaderText').textContent = 'Authorization: Bearer ' + tokenVal;
+      $('mcpEndpointUrl').textContent = mcpUrl;
+      $('openApiSchemaUrl').textContent = openApiUrl;
+
+      let mcpCode = '';
+      if (state.mcpClient === 'generic') {
+        mcpCode = JSON.stringify(
+          {
+            mcpServers: {
+              'qqbot-notify': {
+                type: 'http',
+                url: mcpUrl,
+                headers: {
+                  Authorization: 'Bearer ' + tokenVal,
+                },
+              },
+            },
+          },
+          null,
+          2
+        );
+      } else if (state.mcpClient === 'cursor') {
+        mcpCode = JSON.stringify(
+          {
+            mcpServers: {
+              'qqbot-notify': {
+                url: mcpUrl,
+                headers: {
+                  Authorization: 'Bearer ' + tokenVal,
+                },
+              },
+            },
+          },
+          null,
+          2
+        );
+      } else if (state.mcpClient === 'claudecode') {
+        mcpCode = [
+          'claude mcp add --transport http qqbot-notify "' + mcpUrl + '" ' + BS,
+          '  --header "Authorization: Bearer ' + tokenVal + '"',
+        ].join(NL);
+      } else {
+        mcpCode = [
+          'from agents.mcp import MCPServerStreamableHttp',
+          '',
+          'async with MCPServerStreamableHttp(',
+          '    name="qqbot-notify",',
+          '    params={',
+          '        "url": "' + mcpUrl + '",',
+          '        "headers": {"Authorization": "Bearer ' + tokenVal + '"},',
+          '    },',
+          ') as qqbot_mcp:',
+          '    # 将 qqbot_mcp 加入 Agent(mcp_servers=[qqbot_mcp])',
+          '    pass',
+        ].join(NL);
+      }
+      $('mcpConfigCodeBox').textContent = mcpCode;
+
+      $('openApiGuideBox').textContent = [
+        '1. Schema 导入地址 (URL):',
+        '   ' + openApiUrl,
+        '',
+        '2. 认证类型 (Authentication):',
+        '   API Key / Bearer Token',
+        '   Header Name:  Authorization',
+        '   Header Value: Bearer ' + tokenVal,
+        '   (或使用自定义 Header: X-Source-Token: ' + tokenVal + ')',
+        '',
+        '3. 推荐 Agent 系统提示词补充:',
+        '   发送 QQ 通知前，如不确定接收目标 ID，请先调用 listTargets 查询可用目标；',
+        '   发送消息时可调用 sendMessage，直接传入 targetRemark（备注名）或 scene + targetId。',
+      ].join(NL);
+    }
+
+    async function loadAgentDeps() {
+      try {
+        const tokRes = await api('/api/admin/tokens');
+        state.tokens = tokRes.items;
+        const prev = $('agentTokenSelect').value;
+        $('agentTokenSelect').innerHTML =
+          '<option value="">qbn_YOUR_SOURCE_TOKEN</option>' +
+          tokRes.items
+            .map(
+              (t) =>
+                '<option value="' +
+                escapeHtml(t.id) +
+                '">' +
+                escapeHtml(t.name) +
+                ' (' +
+                escapeHtml(t.tokenPreview) +
+                ')' +
+                (t.enabled ? '' : ' [已禁用]') +
+                '</option>'
+            )
+            .join('');
+        if (prev && tokRes.items.some((t) => t.id === prev)) {
+          $('agentTokenSelect').value = prev;
+        } else if (tokRes.items.length) {
+          const firstEnabled = tokRes.items.find((t) => t.enabled) || tokRes.items[0];
+          $('agentTokenSelect').value = firstEnabled.id;
+        }
+        await renderAgentConfigs();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    $('agentTokenSelect').addEventListener('change', renderAgentConfigs);
+    $('agentModeSwitcher').addEventListener('click', (e) => {
+      const card = e.target.closest('.mode-card');
+      if (!card) return;
+      switchAgentMode(card.dataset.agentMode);
+    });
+    $('mcpClientTabs').addEventListener('click', (e) => {
+      const client = e.target.getAttribute('data-mcp-client');
+      if (!client) return;
+      state.mcpClient = client;
+      $('mcpClientTabs').querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mcpClient === client);
+      });
+      renderAgentConfigs();
+    });
+
+    $('copyAgentAuthBtn').addEventListener('click', () => copyText($('agentAuthHeaderText').textContent));
+    $('copyMcpUrlBtn').addEventListener('click', () => copyText($('mcpEndpointUrl').textContent));
+    $('copyMcpConfigBtn').addEventListener('click', () => copyText($('mcpConfigCodeBox').textContent));
+    $('copyOpenApiUrlBtn').addEventListener('click', () => copyText($('openApiSchemaUrl').textContent));
+    $('copyConnectorGuideBtn').addEventListener('click', () => copyText($('openApiGuideBox').textContent));
+
+    $('downloadOpenApiBtn').addEventListener('click', async () => {
+      try {
+        const resp = await fetch('/openapi.json');
+        const text = await resp.text();
+        const blob = new Blob([text], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'qqbot-notify-openapi.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已下载 openapi.json', 'success');
+      } catch {
+        showToast('下载失败', 'error');
+      }
+    });
+
+    $('testMcpBtn').addEventListener('click', async () => {
+      const tokenId = $('agentTokenSelect').value;
+      if (!tokenId) return showToast('请先在上方选择一个来源 Token', 'error');
+      try {
+        const rawToken = await getFullToken(tokenId);
+        const initResp = await fetch('/mcp', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + rawToken,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'initialize',
+            params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'console-tester', version: '1.0' } },
+          }),
+        });
+        const initData = await initResp.json().catch(() => ({}));
+
+        const listResp = await fetch('/mcp', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + rawToken,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+        });
+        const listData = await listResp.json().catch(() => ({}));
+
+        $('mcpTestResultCard').classList.remove('hidden');
+        $('mcpTestResultBox').textContent = JSON.stringify(
+          {
+            httpStatus: listResp.status,
+            initialize: initData.result || initData,
+            toolsCount: listData.result?.tools?.length ?? 0,
+            tools: (listData.result?.tools || []).map((t) => t.name),
+          },
+          null,
+          2
+        );
+        if (initResp.ok && listResp.ok && !initData.error && !listData.error) {
+          showToast('MCP 握手与工具发现测试通过', 'success');
+        } else {
+          showToast('MCP 测试返回异常，请检查 Token 状态', 'error');
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    $('testOpenApiBtn').addEventListener('click', async () => {
+      const tokenId = $('agentTokenSelect').value;
+      if (!tokenId) return showToast('请先在上方选择一个来源 Token', 'error');
+      try {
+        const rawToken = await getFullToken(tokenId);
+        const [schemaResp, targetsResp] = await Promise.all([
+          fetch('/openapi.json'),
+          fetch('/api/v1/targets', { headers: { Authorization: 'Bearer ' + rawToken } }),
+        ]);
+        const schemaData = await schemaResp.json().catch(() => ({}));
+        const targetsData = await targetsResp.json().catch(() => ({}));
+
+        $('openApiTestResultCard').classList.remove('hidden');
+        $('openApiTestResultBox').textContent = JSON.stringify(
+          {
+            openapiVersion: schemaData.openapi,
+            serverUrl: schemaData.servers?.[0]?.url,
+            operations: Object.keys(schemaData.paths || {}),
+            targetsCheckHttpStatus: targetsResp.status,
+            targetsCheck: targetsData,
+          },
+          null,
+          2
+        );
+        if (schemaResp.ok && targetsResp.ok && targetsData.ok) {
+          showToast('OpenAPI Schema 与鉴权接口测试通过', 'success');
+        } else {
+          showToast(targetsData.error || '连接器测试返回异常', 'error');
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
 
     checkAuthStatus();
   </script>

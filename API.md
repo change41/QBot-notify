@@ -308,3 +308,33 @@ resp, err := http.DefaultClient.Do(req)
 | `GET` | `/api/admin/ws/info` | 获取 WebSocket Gateway URL、AccessToken 与 `intents` |
 | `POST` | `/api/admin/ws/heartbeat` | 上报 WebSocket 桥接器在线心跳状态 |
 | `POST` | `/api/admin/ws/event` | 接收 WebSocket 转发的 QQ Dispatch 事件 |
+
+---
+
+## 8. AI Agent 免脚本接入（MCP / OpenAPI 自定义连接器）
+
+为避免 AI Agent 通过编写并执行脚本调用接口而触发安全管控，系统原生同时提供 **MCP** 与 **OpenAPI 自定义连接器** 两种标准协议，均复用控制台分配的来源授权 Token（`Authorization: Bearer qbn_...` 或 `X-Source-Token`），用户可按所用的 Agent 平台自由选择：
+
+### 8.1 方式 A：MCP（Model Context Protocol · Streamable HTTP）
+
+- **端点**：`POST {BASE_URL}/mcp`（支持 JSON-RPC 2.0 单请求与批量请求，兼容协议版本 `2025-03-26` / `2024-11-05`）
+- **鉴权 Header**：`Authorization: Bearer <YOUR_SOURCE_TOKEN>`
+- **内置工具（Tools）**：
+  - `list_targets`：按场景或关键字查询已收集的 QQ 接收目标及备注名
+  - `send_qq_message`：发送文本/Markdown/富媒体/卡片消息；支持直接传 `targetRemark` 按已绑定备注名自动匹配目标，无需记忆 OpenID
+  - `upload_qq_media`：预上传媒体并获取可复用的 `file_info`
+  - `get_recent_send_logs`：查询当前来源 Token 最近的发送审计记录（按 Token 严格隔离）
+- **内置资源（Resources）**：`qqbot://targets`
+
+### 8.2 方式 B：OpenAPI / 自定义连接器（Custom Connector）
+
+- **Schema 地址（公开，OpenAPI 3.1.0）**：`GET {BASE_URL}/openapi.json`（别名：`GET {BASE_URL}/api/openapi.json`）
+- **鉴权方式**：`BearerAuth`（`Authorization: Bearer <YOUR_SOURCE_TOKEN>`）
+- **已声明的 Agent 业务接口**：
+  - `GET /api/v1/targets`（`listTargets`）：查询可用目标与备注名
+  - `POST /api/v1/messages/send`（`sendMessage`）：发送消息（新增支持 `targetRemark` 自动匹配）
+  - `POST /api/v1/media/upload`（`uploadMedia`）：富媒体预上传
+  - `GET /api/v1/logs`（`listRecentLogs`）：查询当前来源 Token 的最近发送记录
+
+可在控制台左侧 **「AI Agent 接入」** 页面一键切换两种方式，复制对应客户端配置并在页面内直接点击连通性测试。
+
